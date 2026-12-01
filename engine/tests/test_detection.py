@@ -1,0 +1,68 @@
+"""Checks for the pure logic: peak finding, scoring, smart bounds, merging and Gemini reply parsing.
+Run with:  engine\\.venv\\Scripts\\python -m pytest engine\\tests"""
+import json
+
+import numpy as np
+
+from konvix import audio, judge, score
+
+
+def test_detect_finds_spike_and_ignores_quiet():
+    db = np.full(600, -40.0, dtype=np.float32)
+    db[300:303] = -12  # a 3-second scream at 5:00
+    voice = audio.excess(db)
+    peaks = audio.detect(voice, np.zeros(600), audio.threshold(50), max_count=10)
+    assert len(peaks) == 1 and 299 <= peaks[0][0] <= 303
+    sig = audio.signals(voice, np.zeros(600), audio.threshold(50), peaks[0][0])
+    assert sig["reaction"] > 0.5 and sig["fade_end"] <= 310
+
+
+def test_loudness_reads_raw_file(tmp_path):
+    f = tmp_path / "a.raw"
+    tone = (np.sin(np.arange(3 * 16000) / 5) * 16000).astype(np.int16)
+    tone[16000:32000] = 0
+    tone.tofile(f)
+    db = audio.loudness_db(f, chunk_seconds=1)
+    assert len(db) == 3 and db[0] > -10 and db[1] < -90
+    assert len(audio.read_slice(f, 1, 2)) == 16000
+
+
+def test_score_rescales_without_killfeed():
+    ai = {"funny": 10, "hype": 10, "standalone": 10, "reason": ""}
+    sig = {"reaction": 1, "fail": 1}
+    assert score.hype_score(sig, ai, score.weights(), has_killfeed=False) == 100
+    assert score.hype_score(sig, {**ai, "standalone": 0}, score.weights(), False) == 60
+
+
+def test_bounds_snap_to_sentence_and_clamp():
+    words = [{"w": "okay", "s": 90.0, "e": 90.4}, {"w": "watch", "s": 95.1, "e": 95.5},
+             {"w": "this.", "s": 95.6, "e": 96.0}, {"w": "NO", "s": 100.0, "e": 100.8}]
+    start, end = score.bounds(100, words, fade_end=104, hint_start=None, hint_end=None, lo=75, hi=125)
+    assert start == 94.9  # start of "watch this", just before the peak
+    assert 15 <= end - start <= 30
+    start, end = score.bounds(5, [], fade_end=8, hint_start=None, hint_end=None, lo=0, hi=30)
+    assert start == 0 and end == 15  # near the start of the recording
+
+
+def test_merge_keeps_best_and_combines_badges():
+    clips = [{"id": 1, "peak": 100, "start": 94, "end": 115, "score": 40, "badges": ["Loud scream"]},
+             {"id": 2, "peak": 106, "start": 100, "end": 120, "score": 70, "badges": ["Funny line"]},
+             {"id": 3, "peak": 300, "start": 294, "end": 315, "score": 50, "badges": []}]
+    assert score.merge(clips) == {1: 2}
+    assert clips[1]["badges"] == ["Funny line", "Loud scream"]
+
+
+def test_validate_gemini_reply():
+    reply = json.dumps([{"id": 7, "funny": 12, "hype": "4", "standalone": 8, "reason": "Rage quit",
+                         "best_start": 3, "best_end": 25, "tiktok": {"title": "t", "hashtags": ["#a", "#b"]}},
+                        {"id": 99, "funny": 1, "hype": 1, "standalone": 1}])
+    out = judge.validate(reply, {7})
+    assert list(out) == [7] and out[7]["funny"] == 10 and out[7]["hype"] == 4
+    assert out[7]["platforms"]["tiktok"]["hashtags"] == "#a #b"
+    assert judge.validate("not json", {7}) == {}
+
+
+def test_fallback_without_gemini():
+    results, used = judge.judge_all([{"id": 1, "text": "oh my god no way lol", "reaction": 0.8}],
+                                    "Fortnite", key="", model="x", on_progress=lambda f: None)
+    assert used and results[1]["hype"] > 0 and results[1]["platforms"]["tiktok"]["hashtags"].startswith("#fortnite")

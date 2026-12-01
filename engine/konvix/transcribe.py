@@ -1,0 +1,37 @@
+"""Pass 2a: Whisper on candidate windows only. Results are cached in the database, so a window is never
+transcribed twice."""
+import json
+import os
+
+from . import audio, db, settings
+from .paths import MODELS
+
+_model = None
+_model_name = None
+
+
+def _get_model(name):
+    global _model, _model_name
+    if _model is None or _model_name != name:
+        from faster_whisper import WhisperModel  # slow import, so only when needed
+        # First use downloads the model (~250-500 MB) into app data.
+        _model = WhisperModel(name, device="cpu", compute_type="int8", download_root=str(MODELS),
+                              cpu_threads=max(1, (os.cpu_count() or 4) - 2))
+        _model_name = name
+    return _model
+
+
+def words_for(session_id, track_index, raw_file, start, end):
+    """Word list [{w, s, e}] with times in seconds from the start of the recording."""
+    name = settings.load()["whisper_model"]
+    row = db.one("SELECT words FROM transcripts WHERE session_id=? AND track=? AND win_start=? AND win_end=? AND model=?",
+                 session_id, track_index, start, end, name)
+    if row:
+        return json.loads(row["words"])
+    segments, _ = _get_model(name).transcribe(audio.read_slice(raw_file, start, end), language="en",
+                                               word_timestamps=True, vad_filter=True)
+    words = [{"w": w.word.strip(), "s": round(start + w.start, 2), "e": round(start + w.end, 2)}
+             for seg in segments for w in (seg.words or []) if w.word.strip()]
+    db.x("INSERT OR REPLACE INTO transcripts VALUES (?,?,?,?,?,?)",
+         session_id, track_index, start, end, name, json.dumps(words))
+    return words

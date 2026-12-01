@@ -1,0 +1,9 @@
+{
+  "weights": {
+    "reaction": 0.35,
+    "hype": 0.20,
+    "funny": 0.15,
+    "fail": 0.15,
+    "killfeed": 0.15
+  }
+}

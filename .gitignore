@@ -1,0 +1,23 @@
+# Downloaded tools and installed libraries (recreated by start.bat)
+tools/ffmpeg/
+engine/.venv/
+ui/node_modules/
+ui/dist/
+__pycache__/
+.pytest_cache/
+
+# Never commit recordings, exports, audio, keys or app data.
+# (App data normally lives in %LOCALAPPDATA%\KonvixKlips, outside this folder.)
+*.mp4
+*.mkv
+*.mov
+*.flv
+*.ts
+*.avi
+*.webm
+*.wav
+*.raw
+*.db
+settings.json
+.env
+.claude/settings.local.json

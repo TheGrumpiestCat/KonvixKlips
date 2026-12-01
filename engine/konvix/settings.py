@@ -1,0 +1,36 @@
+"""Settings stored as JSON in app data. The Gemini key lives here and nowhere else."""
+import json
+from pathlib import Path
+
+from .paths import DATA
+
+FILE = DATA / "settings.json"
+DEFAULTS = {
+    "gemini_key": "",
+    "gemini_model": "gemini-2.5-flash",
+    "whisper_model": "small",
+    "export_folder": str(Path.home() / "Videos" / "KonvixKlips"),
+    "first_run_done": False,
+}
+
+
+def load():
+    try:
+        data = json.loads(FILE.read_text("utf-8"))
+    except (FileNotFoundError, ValueError):
+        data = {}
+    return {**DEFAULTS, **data}
+
+
+def save(changes):
+    s = load()
+    s.update({k: v for k, v in changes.items() if k in DEFAULTS})
+    tmp = FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(s, indent=2), "utf-8")
+    tmp.replace(FILE)  # write-then-rename so a crash never leaves a half-written file
+    return s
+
+
+def public(s):
+    """What the browser may see: never the key itself."""
+    return {**s, "gemini_key": "", "has_key": bool(s["gemini_key"])}

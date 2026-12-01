@@ -1,0 +1,227 @@
+"""The local web server. Listens on 127.0.0.1 only and serves both the API and the built UI."""
+import asyncio
+import json
+import threading
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import db, jobs, judge, media, pipeline, score, settings
+from .jobs import UserError
+from .paths import PORT, UI_DIST
+
+app = FastAPI(title="KonvixKlips")
+ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}", "127.0.0.1:5173", "localhost:5173"}  # 5173 = UI dev server
+
+
+@app.middleware("http")
+async def only_this_app(request: Request, call_next):
+    # Websites you visit can try to talk to localhost; refuse anything that isn't our own page.
+    origin = request.headers.get("origin")
+    if request.headers.get("host") not in ALLOWED_HOSTS or (
+            origin and origin.split("://", 1)[-1] not in ALLOWED_HOSTS):
+        return JSONResponse({"detail": "Forbidden"}, status_code=403)
+    return await call_next(request)
+
+
+@app.exception_handler(UserError)
+async def user_error(_, e):
+    return JSONResponse({"detail": str(e)}, status_code=400)
+
+
+# ---------- settings ----------
+
+@app.get("/api/ping")
+def ping():
+    return {"app": "KonvixKlips"}
+
+
+@app.get("/api/settings")
+def get_settings():
+    return settings.public(settings.load())
+
+
+@app.post("/api/settings")
+def set_settings(body: dict):
+    if not body.get("gemini_key"):
+        body.pop("gemini_key", None)  # empty means "keep the saved key"
+    return settings.public(settings.save(body))
+
+
+@app.post("/api/settings/test-key")
+def test_key(body: dict):
+    s = settings.load()
+    ok, message = judge.test_key(body.get("gemini_key") or s["gemini_key"], s["gemini_model"])
+    return {"ok": ok, "message": message}
+
+
+_dialog_lock = threading.Lock()
+
+
+@app.post("/api/pick")
+def pick(body: dict):
+    """Opens a normal Windows file or folder picker. We keep the path; the recording is never copied."""
+    import tkinter as tk
+    from tkinter import filedialog
+    with _dialog_lock:
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        try:
+            if body.get("kind") == "folder":
+                path = filedialog.askdirectory(parent=root, title="Choose a folder")
+            else:
+                path = filedialog.askopenfilename(parent=root, title="Choose a recording", filetypes=[
+                    ("Videos", "*.mp4 *.mkv *.mov *.flv *.ts *.avi *.webm *.m4v"), ("All files", "*.*")])
+        finally:
+            root.destroy()
+    return {"path": path or None}
+
+
+@app.post("/api/probe")
+def probe(body: dict):
+    return media.probe(body.get("path", ""))
+
+
+# ---------- sessions ----------
+
+def _session_out(s):
+    s = {**s, "tracks": json.loads(s["tracks"]), "min_score": score.min_score(s["sensitivity"])}
+    s.pop("path")  # full paths stay in the engine
+    return s
+
+
+def _get_session(sid):
+    s = db.one("SELECT * FROM sessions WHERE id=?", sid)
+    if not s:
+        raise HTTPException(404, "That session doesn't exist.")
+    return s
+
+
+@app.post("/api/sessions")
+def create_session(body: dict):
+    info = media.probe(body.get("path", ""))
+    labels = body.get("labels") or {}
+    tracks = [{**t, "label": labels.get(str(t["index"]), "mixed" if len(info["tracks"]) == 1 else "game")}
+              for t in info["tracks"]]
+    if not info["tracks"]:
+        raise UserError(f"'{info['name']}' has no audio tracks, so there's nothing to listen to.")
+    for t in tracks:
+        if t["label"] not in ("mic", "discord", "game", "mixed", "none"):
+            raise UserError("Unknown track label.")
+    sens = max(0, min(100, int(body.get("sensitivity", 50))))
+    game = body.get("game") if body.get("game") in ("Fortnite", "Warzone", "Apex", "Rainbow Six Siege") else "Other"
+    sid = db.x("INSERT INTO sessions(name, path, game, tracks, sensitivity, duration) VALUES (?,?,?,?,?,?)",
+               info["name"], info["path"], game, json.dumps(tracks), sens, info["duration"])
+    jobs.submit(sid, "scan")
+    return {"id": sid}
+
+
+@app.get("/api/sessions")
+def list_sessions():
+    return [_session_out(s) for s in db.q("SELECT * FROM sessions ORDER BY id DESC LIMIT 50")]
+
+
+@app.get("/api/sessions/{sid}")
+def get_session(sid: int):
+    return _session_out(_get_session(sid))
+
+
+@app.get("/api/sessions/{sid}/events")
+async def session_events(sid: int, request: Request):
+    """Live progress (server-sent events). Ends when the scan stops; the scan itself never depends on this."""
+    _get_session(sid)
+
+    async def stream():
+        while not await request.is_disconnected():
+            s = db.one("SELECT status, phase, progress, error FROM sessions WHERE id=?", sid)
+            yield f"data: {json.dumps(s)}\n\n"
+            if s["status"] not in ("queued", "running"):
+                break
+            await asyncio.sleep(0.5)
+
+    return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+@app.post("/api/sessions/{sid}/cancel")
+def cancel(sid: int):
+    jobs.cancel(sid)
+    return {"ok": True}
+
+
+@app.post("/api/sessions/{sid}/rerun")
+def rerun(sid: int, body: dict):
+    s = _get_session(sid)
+    if s["status"] in ("queued", "running"):
+        raise UserError("This session is already scanning.")
+    jobs.submit(sid, "ai" if body.get("kind") == "ai" else "scan")
+    return {"ok": True}
+
+
+# ---------- clips ----------
+
+def _clip_out(s, c):
+    ai = json.loads(c["ai"] or "{}")
+    lo, hi = pipeline.preview_range(s, c["peak"])
+    return {"id": c["id"], "rank": c["rank"], "score": c["score"], "badges": json.loads(c["badges"] or "[]"),
+            "peak": c["peak"], "start": c["clip_start"], "end": c["clip_end"], "preview_start": lo,
+            "preview_end": hi, "reason": ai.get("reason", ""), "platforms": ai.get("platforms", {}),
+            "status": c["status"]}
+
+
+@app.get("/api/sessions/{sid}/clips")
+def clips(sid: int, show_all: bool = False):
+    s = _get_session(sid)
+    rows = db.q("SELECT * FROM candidates WHERE session_id=? AND merged_into IS NULL AND rank IS NOT NULL "
+                "AND score>=? ORDER BY rank", sid, score.min_score(s["sensitivity"]))
+    return {"total": len(rows), "clips": [_clip_out(s, c) for c in (rows if show_all else rows[:pipeline.TOP])]}
+
+
+def _get_clip(cid):
+    c = db.one("SELECT * FROM candidates WHERE id=?", cid)
+    if not c:
+        raise HTTPException(404, "That clip doesn't exist.")
+    return c
+
+
+@app.patch("/api/clips/{cid}")
+def update_clip(cid: int, body: dict):
+    c = _get_clip(cid)
+    s = _get_session(c["session_id"])
+    if "status" in body:
+        if body["status"] not in ("new", "approved", "skipped"):
+            raise UserError("Unknown clip status.")
+        db.x("UPDATE candidates SET status=? WHERE id=?", body["status"], cid)
+    if "start" in body or "end" in body:
+        start, end = float(body.get("start", c["clip_start"])), float(body.get("end", c["clip_end"]))
+        lo, hi = pipeline.preview_range(s, c["peak"])
+        if not (lo - 0.01 <= start < end <= hi + 0.01 and score.MIN_LEN - 0.01 <= end - start <= score.MAX_LEN + 0.01):
+            raise UserError("Clips have to be 15 to 30 seconds long.")
+        db.x("UPDATE candidates SET clip_start=?, clip_end=? WHERE id=?", round(start, 2), round(end, 2), cid)
+    if "platforms" in body:
+        ai = json.loads(c["ai"] or "{}")
+        for p, fields in body["platforms"].items():
+            if p in judge.PLATFORMS:
+                ai.setdefault("platforms", {}).setdefault(p, {}).update(
+                    {k: str(v) for k, v in fields.items() if k in ("title", "caption", "hashtags")})
+        db.x("UPDATE candidates SET ai=? WHERE id=?", json.dumps(ai), cid)
+    return _clip_out(s, _get_clip(cid))
+
+
+_preview_locks = {}
+
+
+@app.get("/api/clips/{cid}/preview")
+def preview(cid: int):
+    c = _get_clip(cid)
+    s = _get_session(c["session_id"])
+    s["tracks"] = [t for t in json.loads(s["tracks"]) if t["label"] != "none"]
+    with _preview_locks.setdefault(cid, threading.Lock()):  # two requests for one clip make it once
+        out = pipeline.ensure_preview(s, cid, c["peak"])
+    return FileResponse(out, media_type="video/mp4")
+
+
+# The built UI. Mounted last so /api routes win.
+if UI_DIST.exists():
+    app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")

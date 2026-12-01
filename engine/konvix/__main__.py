@@ -1,0 +1,39 @@
+"""`python -m konvix` starts the engine and opens the browser. If it's already running, just opens the browser."""
+import json
+import logging
+import threading
+import urllib.request
+import webbrowser
+
+from .paths import DATA, PORT
+
+URL = f"http://127.0.0.1:{PORT}"
+
+
+def already_running():
+    try:
+        with urllib.request.urlopen(URL + "/api/ping", timeout=1) as r:
+            return json.load(r).get("app") == "KonvixKlips"
+    except OSError:
+        return False
+
+
+def main():
+    if already_running():
+        webbrowser.open(URL)
+        return
+    logging.basicConfig(filename=DATA / "engine.log", level=logging.INFO,
+                        format="%(asctime)s %(levelname)s %(message)s")
+    import uvicorn
+
+    from . import db, jobs
+    from .main import app
+
+    db.init()
+    jobs.start()
+    threading.Timer(1.5, webbrowser.open, [URL]).start()
+    print(f"KonvixKlips is running at {URL}\nClose this window to quit.")
+    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
+
+
+main()
