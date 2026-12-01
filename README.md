@@ -6,7 +6,7 @@ up as short vertical clips for TikTok, YouTube Shorts and Instagram Reels.
 Everything runs on your PC. Only the *text* of what's said near each moment is sent to Google Gemini to
 judge it. Your video and audio never leave your computer.
 
-> **Current stage: 2 of 4** (find moments, review them, export vertical clips with subtitles). Pasting links and kill-feed detection come in Stage 3.
+> **Current stage: 2 of 4** (find moments, review them, export vertical clips with subtitles). Stage 3 adds pasting links and, for Rainbow Six Siege, spotting your kills and wins on screen.
 
 ## Install (first time)
 

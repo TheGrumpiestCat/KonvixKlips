@@ -3,7 +3,7 @@ import json
 
 import numpy as np
 
-from . import audio, db, judge, media, score, settings, transcribe
+from . import audio, db, judge, media, score, screen, settings, transcribe
 from .jobs import UserError
 
 VOICE = ("mic", "discord", "mixed")
@@ -91,7 +91,10 @@ class _NoJob:
         pass
 
 
-def _transcript_text(words, win_start):
+EVENT_TEXT = {"kill": "you got a kill", "win": "your team won the round or match"}
+
+
+def _transcript_text(words, win_start, events=()):
     lines, cur = [], None
     for w in words:
         if cur is None or w["who"] != cur[1] or w["s"] - cur[2] > 0.7:
@@ -99,23 +102,43 @@ def _transcript_text(words, win_start):
             lines.append(cur)
         cur[0] += " " + w["w"]
         cur[2] = w["e"]
-    return "\n".join(l[0] for l in lines)
+    text = "\n".join(l[0] for l in lines)
+    if events:
+        text += "\nOn-screen events: " + "; ".join(f"[{e['t'] - win_start:.1f}] {EVENT_TEXT[e['type']]}"
+                                                  for e in events)
+    return text
+
+
+def _screen_events(job, s, cands, pre):
+    """Pass 2b, cached per candidate. Re-running the AI step doesn't read the screen again."""
+    todo = [c for c in cands if c["events"] is None]
+    for k, c in enumerate(todo):
+        ev = screen.events(s["path"], c["win_start"], c["win_end"], pre, job.check)
+        db.x("UPDATE candidates SET events=? WHERE id=?", json.dumps(ev), c["id"])
+        c["events"] = json.dumps(ev)
+        job.update((k + 1) / len(todo))
+    return {c["id"]: json.loads(c["events"]) for c in cands}
 
 
 def _finish(job, s):
     cands = db.q("SELECT * FROM candidates WHERE session_id=? ORDER BY peak", job.sid)
     words = {c["id"]: _words(s, c["win_start"], c["win_end"]) for c in cands}
+    pre = screen.preset(s["game"])
+    events = {c["id"]: [] for c in cands}
+    if pre:
+        job.phase("Watching the screen for kills and wins", 0.75, 0.82)
+        events = _screen_events(job, s, cands, pre)
 
-    job.phase("Asking Gemini which moments are best", 0.75, 0.9)
+    job.phase("Asking Gemini which moments are best", 0.82, 0.9)
     st = settings.load()
-    items = [{"id": c["id"], "text": _transcript_text(words[c["id"]], c["win_start"]),
+    items = [{"id": c["id"], "text": _transcript_text(words[c["id"]], c["win_start"], events[c["id"]]),
               "reaction": json.loads(c["signals"])["reaction"]} for c in cands]
     results, fallbacks = judge.judge_all(items, s["game"], st["gemini_key"], st["gemini_model"], job.update,
                                          tone=st["caption_tone"])
 
     job.phase("Scoring and trimming", 0.9, 0.92)
     w = score.weights()
-    has_killfeed = False  # shortcut: no game presets until Stage 3 (pass 2b), so kill feed is always dropped
+    has_killfeed = pre is not None  # games without a preset drop the kill-feed weight (spec)
     labels = {t["label"] for t in s["tracks"]}
     voices_mixed = not labels & {"mic", "discord"}  # the only voices are on a mixed track
     game_mixed = "game" not in labels
@@ -124,7 +147,8 @@ def _finish(job, s):
         raw, ai = json.loads(c["signals"]), results[c["id"]]
         talking = any(c["peak"] - 2 <= w_["s"] <= c["peak"] + 5 for w_ in words[c["id"]])
         sigs[c["id"]] = {**raw, "reaction": score.reaction_signal(raw["reaction"], talking, voices_mixed),
-                         "fail": score.fail_signal(raw["fail"], ai, game_mixed)}
+                         "fail": score.fail_signal(raw["fail"], ai, game_mixed),
+                         "killfeed": score.killfeed_signal(events[c["id"]], c["peak"])}
     loud = score.loud_cut([sg["reaction"] for sg in sigs.values()])
     clips = []
     for c in cands:

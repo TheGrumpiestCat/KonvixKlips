@@ -5,7 +5,7 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 ## Current stage
 
 **Stage 3 in progress** (started 2026-11-30). Stages 1 and 2 are confirmed (owner: small Stage 2 refinements can come later).
-Link pasting is built. Kill-feed detection waits for the owner's Rainbow Six Siege screenshots and recording.
+Link pasting and Siege kill/win detection are built. Waiting for the owner to test a real link download and a real Siege recording.
 
 ## The owner
 
@@ -72,6 +72,10 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | `start.bat` re-installs requirements when `requirements.txt` differs from `.venv\installed.txt` | Existing installs pick up new libraries (yt-dlp) automatically. |
 | "Copy error report" (`download.report`) is built for link errors now: version, step, error text with folders cut down to the file name | Stage 3 "done when" needs it. Stage 4 extends it to every error. |
 | Kill-feed presets: Rainbow Six Siege only for now | Owner only plays Siege; other games keep audio and speech only until samples exist. |
+| Siege pass 2b reads the yellow score pop-up ("+100 / Kill" means *you* got a kill) and the centre banners (WON ROUND, VICTORY, YOUR TEAM WINS), not the name tags in the kill feed | The pop-up only shows your own kills; the feed also shows teammates' and enemies' kills, which are weaker clip signals. Checked against the owner's 9 screenshots (`tests/test_screen.py`, skipped when `samples/` is missing). |
+| RapidOCR 3 (models bundled in the package, no download) at 1 fps on 1280x720 frames, inside candidate windows only. The pop-up region is only read when it has 100+ yellow pixels. Events are cached in `candidates.events`. | About 10 s per candidate. Re-running the AI step doesn't read the screen again. |
+| Kill feed signal: 0.5 per kill within ±15 s of the peak, +0.6 for a win, capped at 1. Events are also listed in the Gemini transcript. | Weight stays 0.15 (scoring.json). Badge at ≥ 0.5 = one kill or a win. |
+| Samples go in `samples/` (git-ignored) | Screenshots show gamertags; the repo is public. |
 
 ## Layout
 
@@ -92,6 +96,7 @@ engine/konvix/
   subtitles.py            captions, censor, ASS file
   export.py               the 1080x1920 export job
   download.py             paste-a-link downloads (yt-dlp)
+  screen.py               Pass 2b on-screen events (RapidOCR); presets/<game>.json holds the regions
   notify.py               Windows notifications
   scoring.json            signal weights (tune here)
   keywords.json           fallback phrases and swear words
@@ -103,5 +108,5 @@ ui/src/                   React: pages/FirstRun, Home (new session + sessions li
 ## Not built yet (later stages)
 
 - Stage 2 leftovers: clicking a word to fix it (optional per spec).
-- Stage 3: kill-feed presets (pass 2b) for Rainbow Six Siege, waiting for the owner's samples.
+- Stage 3: presets for Fortnite, Warzone and Apex (need samples; owner only plays Siege).
 - Stage 4: Library screen, temp cleanup, settings export/import, installer, update check, "Copy error report", resuming interrupted scans (for now: "Scan again", which reuses cached audio and transcripts).

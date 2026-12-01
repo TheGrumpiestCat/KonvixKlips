@@ -29,7 +29,7 @@ brackets) and any on-screen events. Judge each one and return ONLY a JSON array 
  "reels": {"title": "...", "caption": "...", "hashtags": ["#..."]}}
 
 funny = funny or ridiculous things said, banter, roasts.
-hype = rage, panic or hype outbursts.
+hype = rage, panic or hype outbursts. On-screen kills and wins make a moment more hype.
 fail = someone clearly fails, dies, whiffs, chokes, or something unexpected or glitchy happens (0 if nothing like that).
 standalone = would a stranger get it with no context (10 = fully).
 best_start/best_end = the 15-30 seconds worth clipping.

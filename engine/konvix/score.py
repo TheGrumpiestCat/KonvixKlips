@@ -31,6 +31,12 @@ def fail_signal(audio_fail, ai, game_on_mixed_track):
     return round(max(ai.get("fail", 0) / 10, audio_fail * (0.3 if game_on_mixed_track else 0.6)), 3)
 
 
+def killfeed_signal(events, peak):
+    """Your kills and wins near the peak: one kill = 0.5, two or more = 1; a win adds 0.6."""
+    near = [e["type"] for e in events if peak - 15 <= e["t"] <= peak + 15]
+    return min(1.0, 0.5 * near.count("kill") + (0.6 if "win" in near else 0))
+
+
 def loud_cut(reactions):
     """'Loud scream' goes to the loudest quarter of this recording's moments, and never below 0.6.
     A fixed bar gave every moment the badge in loud recordings."""
