@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { api } from '../api.js'
+
+// Always-visible side panel. Subtitle style, censor and watermark settings arrive in Stage 2.
+export default function SettingsPanel({ settings, setSettings }) {
+  const [key, setKey] = useState('')
+  const [model, setModel] = useState(settings.gemini_model)
+  const [msg, setMsg] = useState(null)
+
+  async function save(changes) {
+    try { setSettings(await api('/settings', { method: 'POST', body: changes })) }
+    catch (e) { setMsg({ ok: false, message: e.message }) }
+  }
+
+  async function testKey() {
+    setMsg({ ok: true, message: 'Testing…' })
+    if (key.trim()) { await save({ gemini_key: key.trim() }); setKey('') }
+    setMsg(await api('/settings/test-key', { method: 'POST', body: {} }).catch(e => ({ ok: false, message: e.message })))
+  }
+
+  async function browse() {
+    const { path } = await api('/pick', { method: 'POST', body: { kind: 'folder' } })
+    if (path) save({ export_folder: path })
+  }
+
+  return (
+    <aside className="panel side">
+      <h2>Settings</h2>
+      <label className="field">Gemini key {settings.has_key ? <span className="ok">saved ✓</span> : <span className="error">not set</span>}
+        <input type="password" value={key} onChange={e => setKey(e.target.value)}
+          placeholder={settings.has_key ? 'Paste a new key to replace it' : 'AIza…'} autoComplete="off" />
+      </label>
+      <button className="btn small" onClick={testKey}>{key.trim() ? 'Save and test' : 'Test key'}</button>
+      {msg && <p className={msg.ok ? 'ok' : 'error'} role="status">{msg.message}</p>}
+
+      <label className="field">Gemini model
+        <input value={model} onChange={e => setModel(e.target.value)} onBlur={() => model.trim() && save({ gemini_model: model.trim() })} />
+      </label>
+
+      <label className="field">Speech model
+        <select value={settings.whisper_model} onChange={e => save({ whisper_model: e.target.value })}>
+          <option value="small">Small (better, default)</option>
+          <option value="base">Base (faster, for slower PCs)</option>
+        </select>
+      </label>
+
+      <div className="field">Export folder
+        <p className="path">{settings.export_folder}</p>
+        <button className="btn small ghost" onClick={browse}>Change…</button>
+      </div>
+
+      <a className="link" href="#/setup">Run the setup wizard again</a>
+    </aside>
+  )
+}
