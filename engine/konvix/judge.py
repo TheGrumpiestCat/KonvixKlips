@@ -37,7 +37,18 @@ Candidates:
 
 
 class AIUnavailable(Exception):
-    pass
+    """str(e) is the reason (key, limit, model, busy, network); e.detail is what Google or the network said."""
+
+    def __init__(self, reason, detail=""):
+        super().__init__(reason)
+        self.detail = detail
+
+
+def _google_message(e):
+    try:
+        return json.loads(e.read().decode("utf-8", "replace"))["error"]["message"][:300]
+    except (ValueError, KeyError, TypeError, OSError):
+        return ""
 
 
 def call_gemini(key, model, prompt, timeout=120):
@@ -50,15 +61,14 @@ def call_gemini(key, model, prompt, timeout=120):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.load(r)
     except urllib.error.HTTPError as e:
-        if e.code == 429:
-            raise AIUnavailable("limit") from None
-        if e.code in (400, 401, 403):
-            raise AIUnavailable("key") from None
-        if e.code == 404:
-            raise AIUnavailable("model") from None
-        raise AIUnavailable("network") from None
-    except (urllib.error.URLError, TimeoutError, OSError):
-        raise AIUnavailable("network") from None
+        detail = f"HTTP {e.code}: {_google_message(e)}"
+        log.warning("Gemini %s replied %s", model, detail)  # Google's error text never contains the key
+        reason = {429: "limit", 400: "key", 401: "key", 403: "key", 404: "model"}.get(
+            e.code, "busy" if e.code >= 500 else "network")
+        raise AIUnavailable(reason, detail) from None
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        log.warning("Gemini %s unreachable: %s", model, type(e).__name__)
+        raise AIUnavailable("network", type(e).__name__) from None
     try:
         return data["candidates"][0]["content"]["parts"][0]["text"]
     except (KeyError, IndexError):
@@ -96,17 +106,18 @@ def test_key(key, model):
         return False, "No key entered yet.", model
     for attempt in range(2):
         try:
-            call_gemini(key, model, 'Reply with the JSON {"ok": true}', timeout=30)
+            call_gemini(key, model, 'Reply with the JSON {"ok": true}', timeout=90)
             return True, f"The key works (using {model}).", model
         except AIUnavailable as e:
             if str(e) == "model" and attempt == 0 and (found := find_model(key)) and found != model:
                 model = found  # Google renamed/retired the model: switch to the newest Flash and try again
                 continue
-            return False, {"key": "Google says this key isn't valid. Copy it again from AI Studio and paste it in.",
-                           "limit": "The key works, but today's free limit is used up. It resets tomorrow.",
-                           "model": f"The key works, but no usable Gemini Flash model was found ('{model}' "
-                                    "wasn't available). Try again later, or tell Claude.",
-                           "network": "Couldn't reach Google. Check your internet connection and try again."}[str(e)], model
+            msg = {"key": "Google didn't accept this key. Copy it again from AI Studio and paste it in.",
+                   "limit": "The key works, but the free limit is used up for now. Try again in a minute, or tomorrow.",
+                   "model": f"The key works, but no usable Gemini Flash model was found ('{model}' wasn't available).",
+                   "busy": "Google's AI is busy right now. Wait a minute and try again.",
+                   "network": "Couldn't reach Google. Check your internet connection and try again."}[str(e)]
+            return False, f"{msg} (Google said: {e.detail})" if e.detail else msg, model
 
 
 def _num(v):
@@ -182,7 +193,7 @@ def judge_all(items, game, key, model, on_progress):
                     got = validate(call_gemini(key, model, prompt), ids)
                 except AIUnavailable as e:
                     log.warning("Gemini unavailable: %s", e)
-                    if str(e) == "limit" and attempt == 0:
+                    if str(e) in ("limit", "busy") and attempt == 0:
                         time.sleep(30)
                         continue
                     if str(e) == "model" and attempt == 0 and (found := find_model(key)) and found != model:

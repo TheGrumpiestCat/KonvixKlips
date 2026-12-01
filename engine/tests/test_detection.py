@@ -77,6 +77,19 @@ def test_choose_flash_model():
     assert judge.choose_flash([]) is None
 
 
+def test_google_error_is_explained(monkeypatch):
+    import io
+    import urllib.error
+
+    def busy(*a, **k):
+        body = io.BytesIO(b'{"error": {"message": "The model is overloaded."}}')
+        raise urllib.error.HTTPError("u", 503, "Service Unavailable", {}, body)
+
+    monkeypatch.setattr(judge.urllib.request, "urlopen", busy)
+    ok, msg, _ = judge.test_key("fake-key", "gemini-x")
+    assert not ok and "busy" in msg and "HTTP 503: The model is overloaded." in msg and "fake-key" not in msg
+
+
 def test_fallback_without_gemini():
     results, used = judge.judge_all([{"id": 1, "text": "oh my god no way lol", "reaction": 0.8}],
                                     "Fortnite", key="", model="x", on_progress=lambda f: None)
