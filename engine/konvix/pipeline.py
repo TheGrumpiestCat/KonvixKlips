@@ -132,8 +132,10 @@ def _finish(job, s):
         hint = [None if h is None else c["win_start"] + h for h in (ai["best_start"], ai["best_end"])]
         lo, hi = max(0, c["peak"] - PREVIEW_PAD), min(s["duration"], c["peak"] + PREVIEW_PAD)
         start, end = score.bounds(c["peak"], words[c["id"]], sig["fade_end"], hint[0], hint[1], lo, hi)
+        # A mixed track can't tell a loud talker from a reaction, so loudness counts half toward the score
+        scored = {**sig, "reaction": sig["reaction"] * 0.5} if voices_mixed else sig
         clips.append({"id": c["id"], "peak": c["peak"], "start": start, "end": end, "ai": ai,
-                      "score": score.hype_score(sig, ai, w, has_killfeed), "badges": score.badges(sig, ai, loud)})
+                      "score": score.hype_score(scored, ai, w, has_killfeed), "badges": score.badges(sig, ai, loud)})
     merged = score.merge(clips)
     winners = sorted((c for c in clips if c["id"] not in merged), key=lambda c: -c["score"])
     rank = {c["id"]: r + 1 for r, c in enumerate(winners)}
