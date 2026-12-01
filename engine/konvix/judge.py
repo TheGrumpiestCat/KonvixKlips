@@ -78,26 +78,42 @@ def call_gemini(key, model, prompt, timeout=120):
 BAD_MODEL_WORDS = ("lite", "image", "tts", "audio", "live", "thinking", "exp", "embedding")
 
 
-def choose_flash(models):
-    """From Google's model list, pick the newest general Flash model. Prefers the 'latest' alias."""
+LATEST = "gemini-flash-latest"
+
+
+def rank_flash(models):
+    """General Flash models from Google's list, best first: the 'latest' alias, then newest version first."""
     names = [m["name"].removeprefix("models/") for m in models
              if "generateContent" in m.get("supportedGenerationMethods", [])]
     flash = [n for n in names if "flash" in n and not any(w in n for w in BAD_MODEL_WORDS)]
-    if "gemini-flash-latest" in flash:
-        return "gemini-flash-latest"
     version = lambda n: [float(x) for x in re.findall(r"\d+(?:\.\d+)?", n)] + [0 if "preview" in n else 1]
-    return max(flash, key=version, default=None)
+    return sorted(flash, key=lambda n: (n == LATEST, version(n)), reverse=True)
 
 
-def find_model(key):
-    """Ask Google which models this key can use. Returns a Flash model name or None."""
+def choose_flash(models):
+    return (rank_flash(models) or [None])[0]
+
+
+def _list_flash(key):
     req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
                                  headers={"x-goog-api-key": key})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            return choose_flash(json.load(r).get("models", []))
+            return rank_flash(json.load(r).get("models", []))
     except (urllib.error.URLError, TimeoutError, OSError, ValueError):
-        return None
+        return []
+
+
+def find_model(key):
+    """Ask Google which models this key can use. Returns a Flash model name or None."""
+    return (_list_flash(key) or [None])[0]
+
+
+def older_flash(ranked, busy_model):
+    """When the newest Flash is overloaded, the next-newest one is usually free. The 'latest' alias points at
+    the newest explicit version, so both are skipped."""
+    skip = 2 if ranked[:1] == [LATEST] else 1
+    return next((n for n in ranked[skip:] if n != busy_model), None)
 
 
 def test_key(key, model):
@@ -196,6 +212,10 @@ def judge_all(items, game, key, model, on_progress):
                     got = validate(call_gemini(key, model, prompt), ids)
                 except AIUnavailable as e:
                     log.warning("Gemini unavailable: %s", e)
+                    if str(e) == "busy" and attempt == 0 and (alt := older_flash(_list_flash(key), model)):
+                        log.warning("%s is busy, switching to %s for this scan", model, alt)
+                        model = alt  # only for this scan; the saved setting stays on the newest model
+                        continue
                     if str(e) in ("limit", "busy") and attempt == 0:
                         time.sleep(30)
                         continue
