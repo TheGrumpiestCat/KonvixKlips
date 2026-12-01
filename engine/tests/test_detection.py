@@ -87,7 +87,15 @@ def test_google_error_is_explained(monkeypatch):
 
     monkeypatch.setattr(judge.urllib.request, "urlopen", busy)
     ok, msg, _ = judge.test_key("fake-key", "gemini-x")
-    assert not ok and "busy" in msg and "HTTP 503: The model is overloaded." in msg and "fake-key" not in msg
+    assert ok and "busy" in msg  # busy means Google accepted the key
+
+    def bad_key(*a, **k):
+        body = io.BytesIO(b'{"error": {"message": "API key not valid."}}')
+        raise urllib.error.HTTPError("u", 400, "Bad Request", {}, body)
+
+    monkeypatch.setattr(judge.urllib.request, "urlopen", bad_key)
+    ok, msg, _ = judge.test_key("fake-key", "gemini-x")
+    assert not ok and "HTTP 400: API key not valid." in msg and "fake-key" not in msg
 
 
 def test_fallback_without_gemini():

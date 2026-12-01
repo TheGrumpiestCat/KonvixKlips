@@ -109,6 +109,9 @@ def test_key(key, model):
             call_gemini(key, model, 'Reply with the JSON {"ok": true}', timeout=90)
             return True, f"The key works (using {model}).", model
         except AIUnavailable as e:
+            if str(e) == "busy":  # Google only says "busy" after accepting the key
+                return True, ("Your key works. Google's AI is very busy right now, so a scan may use the backup "
+                              "scoring until it calms down; you can re-run the AI step later."), model
             if str(e) == "model" and attempt == 0 and (found := find_model(key)) and found != model:
                 model = found  # Google renamed/retired the model: switch to the newest Flash and try again
                 continue
