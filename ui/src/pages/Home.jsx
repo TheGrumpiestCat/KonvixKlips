@@ -36,8 +36,13 @@ function NewSession() {
     setError('')
     try {
       const { path } = await api('/pick', { method: 'POST', body: { kind: 'file' } })
-      if (!path) return
-      setBusy(true)
+      if (path) await load(path)
+    } catch (e) { setError(e.message) }
+  }
+
+  async function load(path) {
+    setBusy(true); setError('')
+    try {
       const i = await api('/probe', { method: 'POST', body: { path } })
       setInfo(i)
       setLabels(Object.fromEntries(i.tracks.map(t => [t.index, i.tracks.length === 1 ? 'mixed' : guessLabel(t)])))
@@ -67,6 +72,7 @@ function NewSession() {
       {step === 1 && <>
         <button className="btn big" onClick={choose} disabled={busy}>{busy ? 'Reading…' : 'Choose a recording…'}</button>
         <p className="note">Use your own recordings. KonvixKlips only reads the file where it is; it never copies it.</p>
+        <LinkDownload onDone={load} disabled={busy} />
         {info && <div className="fileinfo">
           <b>{info.name}</b>
           <span>{fmt(info.duration)} long · {info.width}×{info.height} · {info.fps} fps · {info.tracks.length} audio track{info.tracks.length === 1 ? '' : 's'}</span>
@@ -111,6 +117,79 @@ function NewSession() {
       </div>
     </section>
   )
+}
+
+function LinkDownload({ onDone, disabled }) {
+  const [url, setUrl] = useState('')
+  const [d, setD] = useState({ status: 'idle' })
+  const [msg, setMsg] = useState('')
+  const [updating, setUpdating] = useState(false)
+
+  // Picks a running download back up if the tab was closed and reopened.
+  useEffect(() => { api('/download').then(s => s.status === 'running' && setD(s), () => {}) }, [])
+
+  useEffect(() => {
+    if (d.status !== 'running') return
+    const t = setInterval(async () => {
+      const s = await api('/download').catch(() => null)
+      if (!s) return
+      setD(s)
+      if (s.status === 'done') onDone(s.path)
+    }, 1000)
+    return () => clearInterval(t)
+  }, [d.status])
+
+  async function go() {
+    setMsg('')
+    try { setD(await api('/download', { method: 'POST', body: { url } })) } catch (e) { setMsg(e.message) }
+  }
+
+  async function update() {
+    setUpdating(true); setMsg('')
+    try { const r = await api('/download/update', { method: 'POST' }); setMsg(`Downloader updated (${r.version}). Try again.`) }
+    catch (e) { setMsg(e.message) }
+    setUpdating(false)
+  }
+
+  const running = d.status === 'running'
+  return (
+    <div className="link-box">
+      <label className="field">…or paste a link to your own Twitch or YouTube video
+        <div className="row tight">
+          <input type="url" value={url} placeholder="https://www.youtube.com/watch?v=…" disabled={running}
+            onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === 'Enter' && url && go()} />
+          {running
+            ? <button className="btn ghost" onClick={() => api('/download/cancel', { method: 'POST' }).then(setD)}>Cancel</button>
+            : <button className="btn" onClick={go} disabled={!url.trim() || disabled}>Download</button>}
+        </div>
+      </label>
+      <p className="note">Only download videos you made. The file is saved in your export folder's Downloads folder.</p>
+      {running && <div className="progress-wrap">
+        <p><b>{d.phase}</b> {Math.round(d.progress * 100)}%</p>
+        <div className="progress" role="progressbar" aria-valuenow={Math.round(d.progress * 100)} aria-valuemin="0" aria-valuemax="100">
+          <div style={{ width: `${d.progress * 100}%` }} /></div>
+      </div>}
+      {d.status === 'done' && <p className="note">Downloaded. Check the details below, then click Next.</p>}
+      {d.status === 'cancelled' && <p className="note">Download cancelled.</p>}
+      {d.status === 'failed' && <div className="error-box" role="alert">
+        <p className="error">{d.error}</p>
+        <div className="row tight">
+          <button className="btn small" onClick={go}>Try again</button>
+          {d.can_update && <button className="btn small ghost" onClick={update} disabled={updating}>
+            {updating ? 'Updating…' : 'Update downloader'}</button>}
+          <CopyReport text={d.report} />
+        </div>
+      </div>}
+      {msg && <p className="note" role="status">{msg}</p>}
+    </div>
+  )
+}
+
+export function CopyReport({ text }) {
+  const [copied, setCopied] = useState(false)
+  if (!text) return null
+  return <button className="btn small ghost" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+    {copied ? 'Copied' : 'Copy error report'}</button>
 }
 
 const STATUS = { queued: 'Waiting', running: 'Scanning…', done: 'Ready', failed: 'Failed', cancelled: 'Cancelled',

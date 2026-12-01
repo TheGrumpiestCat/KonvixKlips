@@ -4,7 +4,8 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**Stages 1 and 2 are confirmed** (Stage 2 on 2026-11-30; owner: small refinements can come later). Do not start Stage 3 until the owner says so.
+**Stage 3 in progress** (started 2026-11-30). Stages 1 and 2 are confirmed (owner: small Stage 2 refinements can come later).
+Link pasting is built. Kill-feed detection waits for the owner's Rainbow Six Siege screenshots and recording.
 
 ## The owner
 
@@ -60,6 +61,18 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | A Gemini timeout ("slow") switches to Flash-Lite like "busy" does. Batches are 5 moments, 180 s timeout. `ai_fallback` stores how many moments fell back to keywords, and the banner shows that number. | The owner's re-run timed out on Flash and the whole scan silently fell back. |
 | Badges are relative: "Loud scream" goes to moments at or above the recording's 75th-percentile reaction (never below 0.6). With voices only on a mixed track, a peak with nobody talking (−2 to +5 s) counts 0.4×. "Fail" comes from Gemini's new `fail` 0-10 score (keywords in fallback); game-sound jumps only add 0.6× (0.3× on a mixed track). Fail badge at ≥ 0.6. "Loud scream" also needs Gemini hype ≥ 7, because a naturally loud talker looks the same as a scream. Each card says "Judged by Gemini" or "Keywords only". On mixed-track-only recordings loudness counts half toward the score (owner: a loud talker kept outranking better clips). | On a single mixed-track recording, gunfire put "Loud scream" on most clips and "Fail" on 63 of 68. |
 
+## Decisions made during Stage 3
+
+| Decision | Why |
+| --- | --- |
+| Downloads go to `<export folder>\Downloads` | Owner chose it. Half-downloaded pieces go to `temp/download` and are wiped after every try. |
+| yt-dlp runs as a subprocess of the engine's own Python (`python -m yt_dlp`), one download at a time in its own thread, outside the scan queue | Cancel = kill the process. "Update downloader" pip-updates it and works without a restart. Downloads are network-bound, so they don't wait behind scans. |
+| Only `youtube.com`, `youtu.be` and `twitch.tv` links are accepted; the link goes after `--` | Spec: own Twitch/YouTube videos only; a link can't be read as a yt-dlp option. |
+| Format: best video up to 1080p plus best audio, merged into MKV | The export is 1080 wide, so more is wasted download. |
+| `start.bat` re-installs requirements when `requirements.txt` differs from `.venv\installed.txt` | Existing installs pick up new libraries (yt-dlp) automatically. |
+| "Copy error report" (`download.report`) is built for link errors now: version, step, error text with folders cut down to the file name | Stage 3 "done when" needs it. Stage 4 extends it to every error. |
+| Kill-feed presets: Rainbow Six Siege only for now | Owner only plays Siege; other games keep audio and speech only until samples exist. |
+
 ## Layout
 
 ```
@@ -78,6 +91,7 @@ engine/konvix/
   pipeline.py             runs the passes in order; clip_words for subtitles
   subtitles.py            captions, censor, ASS file
   export.py               the 1080x1920 export job
+  download.py             paste-a-link downloads (yt-dlp)
   notify.py               Windows notifications
   scoring.json            signal weights (tune here)
   keywords.json           fallback phrases and swear words
@@ -89,5 +103,5 @@ ui/src/                   React: pages/FirstRun, Home (new session + sessions li
 ## Not built yet (later stages)
 
 - Stage 2 leftovers: clicking a word to fix it (optional per spec).
-- Stage 3: links (yt-dlp), kill-feed presets (pass 2b).
+- Stage 3: kill-feed presets (pass 2b) for Rainbow Six Siege, waiting for the owner's samples.
 - Stage 4: Library screen, temp cleanup, settings export/import, installer, update check, "Copy error report", resuming interrupted scans (for now: "Scan again", which reuses cached audio and transcripts).

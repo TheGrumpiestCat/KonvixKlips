@@ -151,3 +151,6 @@ input[type=color] { padding: 2px; width: 46px; height: 36px; cursor: pointer; }
 .tabs button { flex: 1; font: inherit; font-weight: 700; padding: 8px; border: 0; border-radius: 8px; cursor: pointer; background: var(--panel-2); color: var(--muted); }
 .tabs button.on { background: var(--orange); color: #111; }
 .card .field { margin: 8px 0; }
+.link-box { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--panel-2); }
+.link-box input[type=url] { flex: 1; min-width: 220px; }
+.error-box { margin-top: 10px; }

@@ -7,6 +7,13 @@ if not exist engine\.venv\Scripts\python.exe (
   echo First start: installing the Python libraries. This takes a few minutes...
   python -m venv engine\.venv || goto :nopython
   engine\.venv\Scripts\python -m pip install -r engine\requirements.txt || goto :failed
+  copy /y engine\requirements.txt engine\.venv\installed.txt >nul
+)
+rem After an update adds a library, install it once
+fc /b engine\requirements.txt engine\.venv\installed.txt >nul 2>&1 || (
+  echo Installing new Python libraries...
+  engine\.venv\Scripts\python -m pip install -r engine\requirements.txt || goto :failed
+  copy /y engine\requirements.txt engine\.venv\installed.txt >nul
 )
 if not exist ui\dist\index.html (
   echo Building the screens...

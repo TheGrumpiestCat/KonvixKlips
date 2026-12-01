@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, jobs, judge, media, pipeline, score, settings, subtitles
+from . import db, download, jobs, judge, media, pipeline, score, settings, subtitles
 from .jobs import UserError
 from .paths import PORT, UI_DIST
 
@@ -89,6 +89,37 @@ def pick(body: dict):
 @app.post("/api/probe")
 def probe(body: dict):
     return media.probe(body.get("path", ""))
+
+
+# ---------- paste a link ----------
+
+@app.post("/api/download")
+def start_download(body: dict):
+    url = download.check_url(body.get("url"))
+    if not url:
+        raise UserError("That doesn't look like a YouTube or Twitch video link. Copy the link from the video's page.")
+    if not download.start(url):
+        raise UserError("A download is already running. Wait for it to finish or cancel it.")
+    return download.status()
+
+
+@app.get("/api/download")
+def download_status():
+    return download.status()
+
+
+@app.post("/api/download/cancel")
+def cancel_download():
+    download.cancel()
+    return download.status()
+
+
+@app.post("/api/download/update")
+def update_downloader():
+    v = download.update_downloader()
+    if not v:
+        raise UserError("Couldn't update the downloader. Check your internet connection and try again.")
+    return {"version": v}
 
 
 # ---------- sessions ----------

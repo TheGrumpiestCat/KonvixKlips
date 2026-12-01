@@ -19,3 +19,5 @@ UI_DIST = ROOT / "ui" / "dist"
 _bundled = ROOT / "tools" / "ffmpeg"
 FFMPEG = str(_bundled / "ffmpeg.exe") if (_bundled / "ffmpeg.exe").exists() else (shutil.which("ffmpeg") or "ffmpeg")
 FFPROBE = str(_bundled / "ffprobe.exe") if (_bundled / "ffprobe.exe").exists() else (shutil.which("ffprobe") or "ffprobe")
+
+VERSION = "0.3.0"  # stage 3

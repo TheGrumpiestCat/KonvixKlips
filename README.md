@@ -31,7 +31,7 @@ The first scan also downloads the speech model (about 460 MB, once).
 ## Using it
 
 1. **First run:** a short setup asks for your free Gemini key (it shows you how to get one) and where finished clips should go. You can skip it and come back from the settings panel.
-2. **New session:** click **Choose a recording…**, pick the game, tell it which audio track is your mic, Discord, or game sound, and pick how picky it should be. Click **Start scan**.
+2. **New session:** click **Choose a recording…** (or paste a link to your own Twitch or YouTube video and click **Download**; it's saved in your export folder's `Downloads` folder), pick the game, tell it which audio track is your mic, Discord, or game sound, and pick how picky it should be. Click **Start scan**.
 3. A progress bar shows each step. You can close the browser tab; the scan keeps going. Reopen it from **Your sessions** on the home page.
    When it's done, a Windows notification pops up; click it to jump to the results.
 4. **Review:** the best 10 moments, ranked, each shown the way the finished clip will look (vertical, blurred
@@ -73,6 +73,7 @@ Your original recordings are never copied, moved or changed.
 | "ffmpeg is missing" | See step 3 of Install. |
 | The page says it can't reach the engine | The black KonvixKlips window was closed. Run `start.bat` again. |
 | Something broke after an update | Delete the `engine\.venv` and `ui\dist` folders, then run `start.bat` again. |
+| A link won't download | The message says why. If it suggests it, click **Update downloader** and try again. Private or members-only videos can't be downloaded; download them yourself and choose the file. |
 | A scan failed | The message says what went wrong. Click **Scan again**. Details are in `engine.log`. |
 | The page looks old after an update | Press Ctrl+F5 to reload it. |
 | No subtitles on a clip | Nobody talked in it, or the wrong track is labeled Mic/Discord. Try "Subtitles from: Everyone". |
