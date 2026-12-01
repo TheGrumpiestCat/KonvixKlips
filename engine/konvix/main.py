@@ -231,7 +231,7 @@ def _clip_out(s, c):
     lo, hi = pipeline.preview_range(s, c["peak"])
     return {"id": c["id"], "rank": c["rank"], "score": c["score"], "badges": json.loads(c["badges"] or "[]"),
             "peak": c["peak"], "start": c["clip_start"], "end": c["clip_end"], "preview_start": lo,
-            "preview_end": hi, "reason": ai.get("reason", ""), "platforms": ai.get("platforms", {}),
+            "preview_end": hi, "reason": ai.get("reason", ""), "judged_by": ai.get("source", ""),"platforms": ai.get("platforms", {}),
             "status": c["status"], "speaker": c["speaker"] or "everyone",
             # file name only: full paths stay in the engine
             "exported": Path(c["export_path"]).name if c["export_path"] and Path(c["export_path"]).exists() else None}

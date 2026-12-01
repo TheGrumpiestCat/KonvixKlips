@@ -42,8 +42,11 @@ def test_badges_are_relative_and_mixed_track_aware():
     # A loud recording: only the loudest quarter gets "Loud scream"
     reactions = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.97, 0.99]
     cut = score.loud_cut(reactions)
-    loud = [r for r in reactions if "Loud scream" in score.badges({"reaction": r, "fail": 0}, ai, cut)]
+    shouting = {**ai, "hype": 8}
+    loud = [r for r in reactions if "Loud scream" in score.badges({"reaction": r, "fail": 0}, shouting, cut)]
     assert 1 <= len(loud) <= 3
+    # Just a loud talker (words aren't an outburst): no badge
+    assert "Loud scream" not in score.badges({"reaction": 0.99, "fail": 0}, ai, cut)
     # Game-sound jumps alone don't make a "Fail"; Gemini saying so does
     assert score.fail_signal(1.0, ai, game_on_mixed_track=True) < 0.6
     assert score.fail_signal(0.0, {**ai, "fail": 8}, game_on_mixed_track=True) >= 0.6

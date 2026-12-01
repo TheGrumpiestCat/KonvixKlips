@@ -91,6 +91,8 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
       </div>
       <div className="badges">{clip.badges.map(b => <span key={b} className="badge">{b}</span>)}</div>
       {clip.reason && <p className="reason">{clip.reason}</p>}
+      <p className="judged">{clip.judged_by === 'gemini' ? '✓ Judged by Gemini'
+        : '⚠ Keywords only (Gemini was unavailable for this one)'}</p>
 
       {canPickSpeaker && <label className="field">Subtitles from
         <select value={clip.speaker} onChange={e => save({ speaker: e.target.value })}>

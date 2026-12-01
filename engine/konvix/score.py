@@ -50,9 +50,10 @@ def hype_score(sig, ai, w, has_killfeed):
 
 
 def badges(sig, ai, loud):
-    """loud is this recording's bar for 'Loud scream' (see loud_cut)."""
+    """loud is this recording's bar for 'Loud scream' (see loud_cut). Loudness alone can't tell a scream from
+    someone who just talks loudly, so the words must also read as an outburst (hype >= 7)."""
     b = []
-    if sig["reaction"] >= loud:
+    if sig["reaction"] >= loud and ai["hype"] >= 7:
         b.append("Loud scream")
     if ai["hype"] >= 7:
         b.append("Hype")
