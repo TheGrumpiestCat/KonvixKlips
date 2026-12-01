@@ -1,8 +1,8 @@
 {
-  "_help": "Screen regions are fractions of the frame: [left, top, right, bottom]. Text is read with RapidOCR, made upper-case with spaces and symbols removed, then matched against each event's regular expression. needs_yellow skips the text reader when the region has fewer yellow pixels than this (the score pop-ups are yellow).",
+  "_help": "Screen regions are fractions of the frame: [left, top, right, bottom]. Text is read with RapidOCR, made upper-case with spaces and symbols removed, then matched against each event's regular expression. The score pop-up colour changes (yellow, light blue), so colour is not used.",
   "game": "Rainbow Six Siege",
   "regions": {
-    "popup": {"box": [0.80, 0.30, 0.97, 0.68], "needs_yellow": 100, "events": {"kill": "^KILL$"}},
+    "popup": {"box": [0.80, 0.30, 0.97, 0.68], "events": {"kill": "^KILL$"}},
     "banner": {"box": [0.28, 0.25, 0.72, 0.90], "events": {"win": "WONROUND|VICTORY|YOURTEAMWINS"}}
   }
 }

@@ -34,19 +34,12 @@ def normalize(text):
     return re.sub(r"[^A-Z0-9]", "", text.upper())
 
 
-def yellow_pixels(crop):
-    b, g, r = (crop[..., i].astype(np.int16) for i in range(3))
-    return int(((r > 190) & (g > 150) & (b < 80) & (r - b > 140)).sum())
-
-
 def frame_events(frame, pre):
     """Event types visible in one BGR frame (W x H)."""
     found = set()
     for reg in pre["regions"].values():
         x0, y0, x1, y1 = reg["box"]
         crop = frame[int(y0 * H):int(y1 * H), int(x0 * W):int(x1 * W)]
-        if yellow_pixels(crop) < reg.get("needs_yellow", 0):
-            continue
         with _lock:  # the reader isn't thread-safe
             lines = _reader()(crop).txts or ()
         for line in map(normalize, lines):
