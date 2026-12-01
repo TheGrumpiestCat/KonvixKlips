@@ -4,7 +4,7 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**Stage 2 (subtitles and export): built, waiting for the owner's confirmation.** Stage 1 is confirmed. Do not start Stage 3 until the owner says so.
+**Stages 1 and 2 are confirmed** (Stage 2 on 2026-11-30; owner: small refinements can come later). Do not start Stage 3 until the owner says so.
 
 ## The owner
 
