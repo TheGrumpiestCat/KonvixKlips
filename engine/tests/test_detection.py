@@ -80,6 +80,12 @@ def test_choose_flash_model():
     assert judge.older_flash(ranked, "gemini-flash-latest") == "gemini-3.1-flash"
     assert judge.older_flash(ranked[1:], "gemini-3.5-flash-preview") == "gemini-3.1-flash"
     assert judge.older_flash(["gemini-flash-latest"], "gemini-flash-latest") is None
+    # Flash-Lite is the busy backup; without one, an older Flash
+    assert judge.backup_model(models, "gemini-flash-latest") == "gemini-3.5-flash-lite"
+    models.append({"name": "models/gemini-flash-lite-latest", "supportedGenerationMethods": gen})
+    assert judge.backup_model(models, "gemini-flash-latest") == "gemini-flash-lite-latest"
+    no_lite = [m for m in models if "lite" not in m["name"]]
+    assert judge.backup_model(no_lite, "gemini-flash-latest") == "gemini-3.1-flash"
 
 
 def test_busy_switches_to_older_model(monkeypatch):
@@ -87,15 +93,19 @@ def test_busy_switches_to_older_model(monkeypatch):
 
     def fake_call(key, model, prompt, timeout=120):
         calls.append(model)
-        if model == "gemini-new":
+        if model == "gemini-new-flash":
             raise judge.AIUnavailable("busy", "HTTP 503")
         return json.dumps([{"id": 1, "funny": 5, "hype": 6, "standalone": 7, "reason": "ok"}])
 
     monkeypatch.setattr(judge, "call_gemini", fake_call)
-    monkeypatch.setattr(judge, "_list_flash", lambda key: ["gemini-new", "gemini-old"])
-    results, used_fallback = judge.judge_all([{"id": 1, "text": "hi", "reaction": 0}], "Other", "k", "gemini-new",
-                                             on_progress=lambda f: None)
-    assert calls == ["gemini-new", "gemini-old"] and not used_fallback and results[1]["source"] == "gemini"
+    gen = ["generateContent"]
+    monkeypatch.setattr(judge, "_list_models", lambda key: [
+        {"name": "models/gemini-new-flash", "supportedGenerationMethods": gen},
+        {"name": "models/gemini-new-flash-lite", "supportedGenerationMethods": gen}])
+    results, used_fallback = judge.judge_all([{"id": 1, "text": "hi", "reaction": 0}], "Other", "k",
+                                             "gemini-new-flash", on_progress=lambda f: None)
+    assert calls == ["gemini-new-flash", "gemini-new-flash-lite"]
+    assert not used_fallback and results[1]["source"] == "gemini"
 
 
 def test_google_error_is_explained(monkeypatch):

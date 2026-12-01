@@ -81,32 +81,40 @@ BAD_MODEL_WORDS = ("lite", "image", "tts", "audio", "live", "thinking", "exp", "
 LATEST = "gemini-flash-latest"
 
 
-def rank_flash(models):
-    """General Flash models from Google's list, best first: the 'latest' alias, then newest version first."""
+def rank_flash(models, lite=False):
+    """General Flash (or Flash-Lite) models from Google's list, best first: the 'latest' alias, then newest."""
     names = [m["name"].removeprefix("models/") for m in models
              if "generateContent" in m.get("supportedGenerationMethods", [])]
-    flash = [n for n in names if "flash" in n and not any(w in n for w in BAD_MODEL_WORDS)]
+    bad = [w for w in BAD_MODEL_WORDS if not (lite and w == "lite")]
+    flash = [n for n in names if "flash" in n and ("lite" in n) == lite and not any(w in n for w in bad)]
+    alias = "gemini-flash-lite-latest" if lite else LATEST
     version = lambda n: [float(x) for x in re.findall(r"\d+(?:\.\d+)?", n)] + [0 if "preview" in n else 1]
-    return sorted(flash, key=lambda n: (n == LATEST, version(n)), reverse=True)
+    return sorted(flash, key=lambda n: (n == alias, version(n)), reverse=True)
 
 
 def choose_flash(models):
     return (rank_flash(models) or [None])[0]
 
 
-def _list_flash(key):
+def _list_models(key):
     req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
                                  headers={"x-goog-api-key": key})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            return rank_flash(json.load(r).get("models", []))
+            return json.load(r).get("models", [])
     except (urllib.error.URLError, TimeoutError, OSError, ValueError):
         return []
 
 
 def find_model(key):
     """Ask Google which models this key can use. Returns a Flash model name or None."""
-    return (_list_flash(key) or [None])[0]
+    return choose_flash(_list_models(key))
+
+
+def backup_model(models, busy_model):
+    """When Flash is overloaded, Flash-Lite is usually free. Without a Lite model, an older Flash."""
+    lite = [n for n in rank_flash(models, lite=True) if n != busy_model]
+    return lite[0] if lite else older_flash(rank_flash(models), busy_model)
 
 
 def older_flash(ranked, busy_model):
@@ -212,7 +220,7 @@ def judge_all(items, game, key, model, on_progress):
                     got = validate(call_gemini(key, model, prompt), ids)
                 except AIUnavailable as e:
                     log.warning("Gemini unavailable: %s", e)
-                    if str(e) == "busy" and attempt == 0 and (alt := older_flash(_list_flash(key), model)):
+                    if str(e) == "busy" and attempt == 0 and (alt := backup_model(_list_models(key), model)):
                         log.warning("%s is busy, switching to %s for this scan", model, alt)
                         model = alt  # only for this scan; the saved setting stays on the newest model
                         continue
