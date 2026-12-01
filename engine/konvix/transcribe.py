@@ -6,6 +6,11 @@ import os
 from . import audio, db, settings
 from .paths import MODELS
 
+# The model downloader (Hugging Face) is noisy on Windows and sends usage stats by default. Must be set before
+# it's imported.
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+
 _model = None
 _model_name = None
 
@@ -14,9 +19,12 @@ def _get_model(name):
     global _model, _model_name
     if _model is None or _model_name != name:
         from faster_whisper import WhisperModel  # slow import, so only when needed
-        # First use downloads the model (~250-500 MB) into app data.
-        _model = WhisperModel(name, device="cpu", compute_type="int8", download_root=str(MODELS),
-                              cpu_threads=max(1, (os.cpu_count() or 4) - 2))
+        opts = dict(device="cpu", compute_type="int8", download_root=str(MODELS),
+                    cpu_threads=max(1, (os.cpu_count() or 4) - 2))
+        try:
+            _model = WhisperModel(name, local_files_only=True, **opts)  # already on this PC: no internet needed
+        except Exception:  # not downloaded yet (the library raises different errors for this)
+            _model = WhisperModel(name, **opts)  # first use downloads it (~250-500 MB) into app data
         _model_name = name
     return _model
 

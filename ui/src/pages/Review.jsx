@@ -74,6 +74,8 @@ export default function Review({ id }) {
         <button className="btn small" onClick={() => rerun('ai')}>Re-run the AI step</button>
       </div>}
 
+      {s.status === 'done' && s.speech_note && <div className="banner" role="status"><p>{s.speech_note}</p></div>}
+
       {error && <p className="error" role="alert">{error}</p>}
 
       {s.status === 'done' && clips && <>

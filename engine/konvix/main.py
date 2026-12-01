@@ -125,9 +125,23 @@ def list_sessions():
     return [_session_out(s) for s in db.q("SELECT * FROM sessions ORDER BY id DESC LIMIT 50")]
 
 
+def speech_note(s):
+    """A warning when a finished scan had no voices to go on, so a silent recording doesn't look like a bad scan."""
+    if s["status"] != "done":
+        return ""
+    if not any(t["label"] in pipeline.VOICE for t in json.loads(s["tracks"])):
+        return ("No track was labeled Mic, Discord or Everything mixed, so shouting and speech weren't used. "
+                "Picks are based on game sound only.")
+    if not db.one("SELECT 1 FROM transcripts WHERE session_id=? AND words != '[]' LIMIT 1", s["id"]):
+        return ("No talking was found in this recording, so picks are based on game sound only. "
+                "Was your mic being recorded? Check your recorder's microphone setting.")
+    return ""
+
+
 @app.get("/api/sessions/{sid}")
 def get_session(sid: int):
-    return _session_out(_get_session(sid))
+    s = _get_session(sid)
+    return {**_session_out(s), "speech_note": speech_note(s)}
 
 
 @app.get("/api/sessions/{sid}/events")
