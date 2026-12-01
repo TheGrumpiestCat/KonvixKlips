@@ -4,8 +4,8 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**Stage 3 in progress** (started 2026-11-30). Stages 1 and 2 are confirmed (owner: small Stage 2 refinements can come later).
-Link pasting and Siege kill/win detection are built. Waiting for the owner to test a real link download and a real Siege recording.
+**Stages 1, 2 and 3 are confirmed** (Stage 3 on 2026-11-30). Do not start Stage 4 until the owner says so.
+Owner: small Stage 2 refinements can come later.
 
 ## The owner
 
