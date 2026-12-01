@@ -21,3 +21,6 @@ __pycache__/
 settings.json
 .env
 .claude/settings.local.json
+
+# Owner's game screenshots and recordings (may show gamertags)
+samples/
