@@ -82,8 +82,9 @@ export default function Review({ id, settings, setSettings }) {
       </section>
 
       {showClips && !!s.ai_fallback && <div className="banner" role="status">
-        <p>Gemini wasn't available (no key, a bad key, or today's free limit is used up), so these picks are less smart:
-          they're based on loudness and keywords only.</p>
+        <p>{s.ai_fallback === 1 ? '1 moment' : `${s.ai_fallback} moments`} couldn't be judged by Gemini (no key,
+          today's free limit used up, or Google was too busy or slow), so {s.ai_fallback === 1 ? 'it is' : 'they are'} scored
+          on loudness and keywords only.</p>
         <button className="btn small" onClick={() => rerun('ai')} disabled={active}>Re-run the AI step</button>
       </div>}
       {showClips && s.speech_note && <div className="banner" role="status"><p>{s.speech_note}</p></div>}

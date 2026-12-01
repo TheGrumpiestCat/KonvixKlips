@@ -10,17 +10,19 @@ import urllib.request
 
 from . import settings
 from .paths import PKG
+from .score import FAIL_WORDS
 
 log = logging.getLogger("konvix")
 PLATFORMS = ("tiktok", "shorts", "reels")
-BATCH = 8
+BATCH = 5      # smaller batches answer faster; newer Flash models "think" before replying
+TIMEOUT = 180  # seconds to wait for one batch
 
 PROMPT = """You pick the best moments from a long gaming stream to post as TikTok, YouTube Shorts and Instagram Reels clips.
 Game: <<GAME>>
 
 Each candidate below is a ~50 second window. You get its transcript (seconds from the window start, speaker in
 brackets) and any on-screen events. Judge each one and return ONLY a JSON array with one object per candidate:
-{"id": <candidate id>, "funny": 0-10, "hype": 0-10, "standalone": 0-10, "reason": "<one short sentence>",
+{"id": <candidate id>, "funny": 0-10, "hype": 0-10, "fail": 0-10, "standalone": 0-10, "reason": "<one short sentence>",
  "best_start": <seconds from window start>, "best_end": <seconds from window start>,
  "tiktok": {"title": "...", "caption": "...", "hashtags": ["#..."]},
  "shorts": {"title": "...", "caption": "...", "hashtags": ["#..."]},
@@ -28,6 +30,7 @@ brackets) and any on-screen events. Judge each one and return ONLY a JSON array 
 
 funny = funny or ridiculous things said, banter, roasts.
 hype = rage, panic or hype outbursts.
+fail = someone clearly fails, dies, whiffs, chokes, or something unexpected or glitchy happens (0 if nothing like that).
 standalone = would a stranger get it with no context (10 = fully).
 best_start/best_end = the 15-30 seconds worth clipping.
 Titles and captions: <<TONE>> tone, with emojis, written for each platform. 3 to 6 hashtags each.
@@ -51,7 +54,7 @@ def _google_message(e):
         return ""
 
 
-def call_gemini(key, model, prompt, timeout=120):
+def call_gemini(key, model, prompt, timeout=TIMEOUT):
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.7}}
     req = urllib.request.Request(
@@ -67,8 +70,9 @@ def call_gemini(key, model, prompt, timeout=120):
             e.code, "busy" if e.code >= 500 else "network")
         raise AIUnavailable(reason, detail) from None
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        log.warning("Gemini %s unreachable: %s", model, type(e).__name__)
-        raise AIUnavailable("network", type(e).__name__) from None
+        slow = isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError)
+        log.warning("Gemini %s %s: %s", model, "too slow" if slow else "unreachable", type(e).__name__)
+        raise AIUnavailable("slow" if slow else "network", type(e).__name__) from None
     try:
         return data["candidates"][0]["content"]["parts"][0]["text"]
     except (KeyError, IndexError):
@@ -143,6 +147,7 @@ def test_key(key, model):
                    "limit": "The key works, but the free limit is used up for now. Try again in a minute, or tomorrow.",
                    "model": f"The key works, but no usable Gemini Flash model was found ('{model}' wasn't available).",
                    "busy": "Google's AI is busy right now. Wait a minute and try again.",
+                   "slow": "Google took too long to answer. Wait a minute and try again.",
                    "network": "Couldn't reach Google. Check your internet connection and try again."}[str(e)]
             return False, f"{msg} (Google said: {e.detail})" if e.detail else msg, model
 
@@ -169,6 +174,7 @@ def validate(text, ids):
         nums = {k: _num(item.get(k)) for k in ("funny", "hype", "standalone")}
         if None in nums.values():
             continue
+        nums["fail"] = _num(item.get("fail")) or 0.0  # optional: older replies didn't have it
         plats = {}
         for p in PLATFORMS:
             d = item.get(p) if isinstance(item.get(p), dict) else {}
@@ -197,48 +203,63 @@ def fallback(text, game, reaction):
     t = text.lower()
     hype = min(10.0, 2 * _count(t, _KW["hype"]) + 1.5 * _count(t, _KW["swears"]) + 4 * reaction)
     funny = min(10.0, 2.5 * _count(t, _KW["funny"]))
+    fail = min(10.0, 4 * len(FAIL_WORDS.findall(t)))
     reason = "Loud reaction" if reaction >= 0.5 else ("Lots of hype talk" if hype >= funny else "Funny banter")
     tag = "#" + re.sub(r"[^a-z0-9]", "", game.lower()) if game != "Other" else "#gaming"
     plat = {"title": f"{game} moment 🔥" if game != "Other" else "Gaming moment 🔥",
             "caption": "You have to see this 😂🔥", "hashtags": f"{tag} #gaming #clips #fyp"}
-    return {"funny": funny, "hype": hype, "standalone": 6.0, "reason": reason, "best_start": None,
+    return {"funny": funny, "hype": hype, "fail": fail, "standalone": 6.0, "reason": reason, "best_start": None,
             "best_end": None, "platforms": {p: dict(plat) for p in PLATFORMS}, "source": "keywords"}
 
 
 def judge_all(items, game, key, model, on_progress, tone="hype and funny"):
-    """items: [{id, text, reaction}] where text is the window's transcript. Returns ({id: judgement}, used_fallback)."""
+    """items: [{id, text, reaction}] where text is the window's transcript.
+    Returns ({id: judgement}, how many fell back to keywords)."""
     results = {}
-    dead = not key
+    dead = not key          # stop asking Google for the rest of this scan
+    strikes = 0             # batches in a row that Gemini couldn't answer
+    def make_prompt(its):
+        listing = "\n\n".join(f"Candidate id {it['id']}:\n{it['text'] or '(nobody talks)'}" for it in its)
+        return (PROMPT.replace("<<GAME>>", game).replace("<<TONE>>", tone[:100] or "hype and funny")
+                .replace("<<ITEMS>>", listing))
+
     for b in range(0, len(items), BATCH):
         batch = items[b:b + BATCH]
         if not dead:
-            listing = "\n\n".join(f"Candidate id {it['id']}:\n{it['text'] or '(nobody talks)'}" for it in batch)
-            prompt = (PROMPT.replace("<<GAME>>", game).replace("<<TONE>>", tone[:100] or "hype and funny")
-                      .replace("<<ITEMS>>", listing))
+            prompt = make_prompt(batch)
             ids = {it["id"] for it in batch}
-            for attempt in range(2):  # retry once on bad output or a per-minute limit
+            failed = False
+            for attempt in range(2):  # retry once on bad output, a busy/slow model, or a per-minute limit
+                failed = False
                 try:
                     got = validate(call_gemini(key, model, prompt), ids)
                 except AIUnavailable as e:
-                    log.warning("Gemini unavailable: %s", e)
-                    if str(e) == "busy" and attempt == 0 and (alt := backup_model(_list_models(key), model)):
-                        log.warning("%s is busy, switching to %s for this scan", model, alt)
+                    failed = True
+                    reason = str(e)
+                    if attempt == 1:
+                        break
+                    if reason in ("busy", "slow") and (alt := backup_model(_list_models(key), model)):
+                        log.warning("%s is %s, switching to %s for this scan", model, reason, alt)
                         model = alt  # only for this scan; the saved setting stays on the newest model
                         continue
-                    if str(e) in ("limit", "busy") and attempt == 0:
+                    if reason in ("limit", "busy", "slow"):
                         time.sleep(30)
                         continue
-                    if str(e) == "model" and attempt == 0 and (found := find_model(key)) and found != model:
+                    if reason == "model" and (found := find_model(key)) and found != model:
                         model = found
                         settings.save({"gemini_model": model})
                         continue
-                    dead = True
+                    dead = reason in ("key", "model")  # no point trying again this scan
                     break
                 results.update(got)
-                if ids <= got.keys():
+                ids -= got.keys()
+                if not ids:
                     break
+                prompt = make_prompt([it for it in batch if it["id"] in ids])  # ask again only for the missing ones
+            strikes = strikes + 1 if failed else 0
+            dead = dead or strikes >= 2  # Google is having a bad time; don't make the scan wait forever
         for it in batch:
             if it["id"] not in results:
                 results[it["id"]] = fallback(it["text"], game, it["reaction"])
         on_progress((b + len(batch)) / len(items))
-    return results, any(r["source"] == "keywords" for r in results.values())
+    return results, sum(r["source"] == "keywords" for r in results.values())

@@ -34,6 +34,40 @@ def test_score_rescales_without_killfeed():
     assert score.hype_score(sig, {**ai, "standalone": 0}, score.weights(), False) == 60
 
 
+def test_badges_are_relative_and_mixed_track_aware():
+    ai = {"funny": 2, "hype": 3, "standalone": 5, "reason": "", "fail": 0}
+    # One mixed track: gunfire with nobody talking counts much less than a shout
+    assert score.reaction_signal(0.9, voice_near_peak=False, voices_on_mixed_track=True) < 0.4
+    assert score.reaction_signal(0.9, voice_near_peak=True, voices_on_mixed_track=True) == 0.9
+    # A loud recording: only the loudest quarter gets "Loud scream"
+    reactions = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.97, 0.99]
+    cut = score.loud_cut(reactions)
+    loud = [r for r in reactions if "Loud scream" in score.badges({"reaction": r, "fail": 0}, ai, cut)]
+    assert 1 <= len(loud) <= 3
+    # Game-sound jumps alone don't make a "Fail"; Gemini saying so does
+    assert score.fail_signal(1.0, ai, game_on_mixed_track=True) < 0.6
+    assert score.fail_signal(0.0, {**ai, "fail": 8}, game_on_mixed_track=True) >= 0.6
+
+
+def test_slow_gemini_switches_to_lite(monkeypatch):
+    calls = []
+
+    def fake_call(key, model, prompt, timeout=None):
+        calls.append(model)
+        if model == "gemini-new-flash":
+            raise judge.AIUnavailable("slow", "TimeoutError")
+        return json.dumps([{"id": 1, "funny": 5, "hype": 6, "standalone": 7, "reason": "ok"}])
+
+    monkeypatch.setattr(judge, "call_gemini", fake_call)
+    gen = ["generateContent"]
+    monkeypatch.setattr(judge, "_list_models", lambda key: [
+        {"name": "models/gemini-new-flash", "supportedGenerationMethods": gen},
+        {"name": "models/gemini-new-flash-lite", "supportedGenerationMethods": gen}])
+    results, fallbacks = judge.judge_all([{"id": 1, "text": "hi", "reaction": 0}], "Other", "k",
+                                         "gemini-new-flash", on_progress=lambda f: None)
+    assert calls == ["gemini-new-flash", "gemini-new-flash-lite"] and fallbacks == 0
+
+
 def test_bounds_snap_to_sentence_and_clamp():
     words = [{"w": "okay", "s": 90.0, "e": 90.4}, {"w": "watch", "s": 95.1, "e": 95.5},
              {"w": "this.", "s": 95.6, "e": 96.0}, {"w": "NO", "s": 100.0, "e": 100.8}]

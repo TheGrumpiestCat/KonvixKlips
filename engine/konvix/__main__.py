@@ -24,6 +24,7 @@ def main():
         return
     logging.basicConfig(filename=DATA / "engine.log", level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("asyncio").setLevel(logging.CRITICAL)  # a closed browser tab logs harmless connection resets
     import uvicorn
 
     from . import db, jobs

@@ -110,20 +110,30 @@ def _finish(job, s):
     st = settings.load()
     items = [{"id": c["id"], "text": _transcript_text(words[c["id"]], c["win_start"]),
               "reaction": json.loads(c["signals"])["reaction"]} for c in cands]
-    results, used_fallback = judge.judge_all(items, s["game"], st["gemini_key"], st["gemini_model"], job.update,
-                                             tone=st["caption_tone"])
+    results, fallbacks = judge.judge_all(items, s["game"], st["gemini_key"], st["gemini_model"], job.update,
+                                         tone=st["caption_tone"])
 
     job.phase("Scoring and trimming", 0.9, 0.92)
     w = score.weights()
     has_killfeed = False  # shortcut: no game presets until Stage 3 (pass 2b), so kill feed is always dropped
+    labels = {t["label"] for t in s["tracks"]}
+    voices_mixed = not labels & {"mic", "discord"}  # the only voices are on a mixed track
+    game_mixed = "game" not in labels
+    sigs = {}
+    for c in cands:
+        raw, ai = json.loads(c["signals"]), results[c["id"]]
+        talking = any(c["peak"] - 2 <= w_["s"] <= c["peak"] + 5 for w_ in words[c["id"]])
+        sigs[c["id"]] = {**raw, "reaction": score.reaction_signal(raw["reaction"], talking, voices_mixed),
+                         "fail": score.fail_signal(raw["fail"], ai, game_mixed)}
+    loud = score.loud_cut([sg["reaction"] for sg in sigs.values()])
     clips = []
     for c in cands:
-        sig, ai = json.loads(c["signals"]), results[c["id"]]
+        sig, ai = sigs[c["id"]], results[c["id"]]
         hint = [None if h is None else c["win_start"] + h for h in (ai["best_start"], ai["best_end"])]
         lo, hi = max(0, c["peak"] - PREVIEW_PAD), min(s["duration"], c["peak"] + PREVIEW_PAD)
         start, end = score.bounds(c["peak"], words[c["id"]], sig["fade_end"], hint[0], hint[1], lo, hi)
         clips.append({"id": c["id"], "peak": c["peak"], "start": start, "end": end, "ai": ai,
-                      "score": score.hype_score(sig, ai, w, has_killfeed), "badges": score.badges(sig, ai)})
+                      "score": score.hype_score(sig, ai, w, has_killfeed), "badges": score.badges(sig, ai, loud)})
     merged = score.merge(clips)
     winners = sorted((c for c in clips if c["id"] not in merged), key=lambda c: -c["score"])
     rank = {c["id"]: r + 1 for r, c in enumerate(winners)}
@@ -131,7 +141,7 @@ def _finish(job, s):
         db.x("UPDATE candidates SET ai=?, score=?, badges=?, clip_start=?, clip_end=?, merged_into=?, rank=?, "
              "status='new' WHERE id=?", json.dumps(c["ai"]), c["score"], json.dumps(c["badges"]), c["start"],
              c["end"], merged.get(c["id"]), rank.get(c["id"]), c["id"])
-    db.x("UPDATE sessions SET ai_fallback=? WHERE id=?", int(used_fallback), job.sid)
+    db.x("UPDATE sessions SET ai_fallback=? WHERE id=?", fallbacks, job.sid)  # how many moments had no AI
 
     job.phase("Making previews", 0.92, 1.0)
     top = [c for c in winners if c["score"] >= score.min_score(s["sensitivity"])][:TOP]

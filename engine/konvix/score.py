@@ -17,24 +17,48 @@ def weights():
     return json.loads((PKG / "scoring.json").read_text("utf-8"))["weights"]
 
 
+def reaction_signal(audio_reaction, voice_near_peak, voices_on_mixed_track):
+    """With one mixed track, gunfire and explosions are as loud as shouting. Without anyone talking at the
+    peak it's probably the game, so it counts for much less."""
+    if voices_on_mixed_track and not voice_near_peak:
+        return round(audio_reaction * 0.4, 3)
+    return audio_reaction
+
+
+def fail_signal(audio_fail, ai, game_on_mixed_track):
+    """Gemini's (or the keywords') fail score counts most. Sudden game-sound changes help a little; less when
+    the game shares a track with voices, because every gunshot looks like a sudden change."""
+    return round(max(ai.get("fail", 0) / 10, audio_fail * (0.3 if game_on_mixed_track else 0.6)), 3)
+
+
+def loud_cut(reactions):
+    """'Loud scream' goes to the loudest quarter of this recording's moments, and never below 0.6.
+    A fixed bar gave every moment the badge in loud recordings."""
+    if not reactions:
+        return 1.0
+    r = sorted(reactions)
+    return max(0.6, r[int(0.75 * (len(r) - 1))])
+
+
 def hype_score(sig, ai, w, has_killfeed):
-    fail = min(1.0, sig["fail"] + (0.3 if FAIL_WORDS.search(ai.get("reason", "")) else 0))
+    """sig holds the final 0..1 reaction and fail signals (see reaction_signal / fail_signal)."""
     parts = {"reaction": sig["reaction"], "hype": ai["hype"] / 10, "funny": ai["funny"] / 10,
-             "fail": fail, "killfeed": sig.get("killfeed", 0)}
+             "fail": sig["fail"], "killfeed": sig.get("killfeed", 0)}
     used = {k: v for k, v in w.items() if has_killfeed or k != "killfeed"}  # no preset: rescale the rest to 1
     total = sum(v * parts[k] for k, v in used.items()) / sum(used.values())
     return round(100 * total * (0.6 + 0.4 * ai["standalone"] / 10), 1)
 
 
-def badges(sig, ai):
+def badges(sig, ai, loud):
+    """loud is this recording's bar for 'Loud scream' (see loud_cut)."""
     b = []
-    if sig["reaction"] >= 0.5:
+    if sig["reaction"] >= loud:
         b.append("Loud scream")
     if ai["hype"] >= 7:
         b.append("Hype")
     if ai["funny"] >= 7:
         b.append("Funny line")
-    if sig["fail"] >= 0.5 or FAIL_WORDS.search(ai.get("reason", "")):
+    if sig["fail"] >= 0.6:
         b.append("Fail")
     if sig.get("killfeed", 0) >= 0.5:
         b.append("Kill feed")
