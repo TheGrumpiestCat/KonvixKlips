@@ -62,6 +62,21 @@ def test_validate_gemini_reply():
     assert judge.validate("not json", {7}) == {}
 
 
+def test_choose_flash_model():
+    gen = ["generateContent"]
+    models = [{"name": "models/gemini-2.0-flash", "supportedGenerationMethods": gen},
+              {"name": "models/gemini-3.1-flash", "supportedGenerationMethods": gen},
+              {"name": "models/gemini-3.5-flash-preview", "supportedGenerationMethods": gen},
+              {"name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": gen},
+              {"name": "models/gemini-3.5-pro", "supportedGenerationMethods": gen},
+              {"name": "models/gemini-4-flash-image", "supportedGenerationMethods": gen},
+              {"name": "models/text-embedding-9", "supportedGenerationMethods": ["embedContent"]}]
+    assert judge.choose_flash(models) == "gemini-3.5-flash-preview"
+    models.append({"name": "models/gemini-flash-latest", "supportedGenerationMethods": gen})
+    assert judge.choose_flash(models) == "gemini-flash-latest"
+    assert judge.choose_flash([]) is None
+
+
 def test_fallback_without_gemini():
     results, used = judge.judge_all([{"id": 1, "text": "oh my god no way lol", "reaction": 0.8}],
                                     "Fortnite", key="", model="x", on_progress=lambda f: None)

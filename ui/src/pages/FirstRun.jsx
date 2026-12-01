@@ -41,7 +41,7 @@ export default function FirstRun({ settings, onDone }) {
         <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a> and
           sign in with your Google account.</li>
         <li>Click <b>Create API key</b>. If it asks, pick or create a project; the default is fine.</li>
-        <li>Click the copy button next to the new key. It starts with <code>AIza</code>.</li>
+        <li>Click the copy button next to the new key (a long string of letters and numbers).</li>
         <li>Come back here and click <b>Next</b>.</li>
       </ol>
       <p className="note">Only the text of what's said near each moment goes to Google; your video and audio never
@@ -50,7 +50,7 @@ export default function FirstRun({ settings, onDone }) {
     <>
       <h1>Paste and test your key</h1>
       <label className="field">Gemini key
-        <input type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="AIza…" autoComplete="off" />
+        <input type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="Paste your key here" autoComplete="off" />
       </label>
       <button className="btn" disabled={!key.trim() || busy} onClick={saveAndTest}>{busy ? 'Testing…' : 'Save and test'}</button>
       {test && <p className={test.ok ? 'ok' : 'error'} role="status">{test.message}</p>}

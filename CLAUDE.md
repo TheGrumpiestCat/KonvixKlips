@@ -23,7 +23,8 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | Decision | Why |
 | --- | --- |
 | Recordings are picked with a native Windows file dialog (tkinter, opened by the engine), not browser upload or drag-and-drop | A browser upload would copy 10 GB+ files and can't give the real path; the spec says to store paths, never copy. Owner agreed. |
-| Default Gemini model `gemini-2.5-flash`, editable in settings | Owner agreed. |
+| Default Gemini model `gemini-flash-latest`, editable in settings. If Google says a model doesn't exist (404), the engine lists the key's models, switches to the newest general Flash model and saves it (`judge.find_model`) | `gemini-2.5-flash` was already retired for the owner's key in Nov 2026; model names keep changing. |
+| Gemini keys may not start with `AIza` (the owner's starts with `AQ.`) | Don't validate key format; just test it. |
 | ffmpeg 9.1 "essentials" build from gyan.dev in `tools/ffmpeg/` (git-ignored) | Owner agreed to the download. |
 | Scans run on one background **thread** in the engine process, not a separate process | Simpler; ffmpeg and Whisper do the heavy work outside Python's lock, so the UI stays responsive. Cancel = flag + kill ffmpeg. |
 | Pass 1 extracts each used track once to 16 kHz mono raw files in `temp/session<id>/` (about 115 MB per track per hour) | Reads the big file only once; Whisper then slices windows from the raw files. A free-disk check runs first. |

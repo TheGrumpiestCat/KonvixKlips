@@ -52,7 +52,9 @@ def set_settings(body: dict):
 @app.post("/api/settings/test-key")
 def test_key(body: dict):
     s = settings.load()
-    ok, message = judge.test_key(body.get("gemini_key") or s["gemini_key"], s["gemini_model"])
+    ok, message, model = judge.test_key(body.get("gemini_key") or s["gemini_key"], s["gemini_model"])
+    if ok and model != s["gemini_model"]:
+        settings.save({"gemini_model": model})
     return {"ok": ok, "message": message}
 
 

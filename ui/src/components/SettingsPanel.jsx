@@ -28,7 +28,7 @@ export default function SettingsPanel({ settings, setSettings }) {
       <h2>Settings</h2>
       <label className="field">Gemini key {settings.has_key ? <span className="ok">saved ✓</span> : <span className="error">not set</span>}
         <input type="password" value={key} onChange={e => setKey(e.target.value)}
-          placeholder={settings.has_key ? 'Paste a new key to replace it' : 'AIza…'} autoComplete="off" />
+          placeholder={settings.has_key ? 'Paste a new key to replace it' : 'Paste your key here'} autoComplete="off" />
       </label>
       <button className="btn small" onClick={testKey}>{key.trim() ? 'Save and test' : 'Test key'}</button>
       {msg && <p className={msg.ok ? 'ok' : 'error'} role="status">{msg.message}</p>}

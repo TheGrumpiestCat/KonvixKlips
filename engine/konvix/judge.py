@@ -8,6 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from . import settings
 from .paths import PKG
 
 log = logging.getLogger("konvix")
@@ -64,18 +65,48 @@ def call_gemini(key, model, prompt, timeout=120):
         return ""  # e.g. blocked by safety filters: treated as bad output
 
 
-def test_key(key, model):
-    """Returns a plain-English message about whether the key works."""
-    if not key:
-        return False, "No key entered yet."
+BAD_MODEL_WORDS = ("lite", "image", "tts", "audio", "live", "thinking", "exp", "embedding")
+
+
+def choose_flash(models):
+    """From Google's model list, pick the newest general Flash model. Prefers the 'latest' alias."""
+    names = [m["name"].removeprefix("models/") for m in models
+             if "generateContent" in m.get("supportedGenerationMethods", [])]
+    flash = [n for n in names if "flash" in n and not any(w in n for w in BAD_MODEL_WORDS)]
+    if "gemini-flash-latest" in flash:
+        return "gemini-flash-latest"
+    version = lambda n: [float(x) for x in re.findall(r"\d+(?:\.\d+)?", n)] + [0 if "preview" in n else 1]
+    return max(flash, key=version, default=None)
+
+
+def find_model(key):
+    """Ask Google which models this key can use. Returns a Flash model name or None."""
+    req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+                                 headers={"x-goog-api-key": key})
     try:
-        call_gemini(key, model, 'Reply with the JSON {"ok": true}', timeout=30)
-        return True, "The key works."
-    except AIUnavailable as e:
-        return False, {"key": "Google says this key isn't valid. Copy it again from AI Studio and paste it in.",
-                       "limit": "The key works, but today's free limit is used up. It resets tomorrow.",
-                       "model": f"The key works, but the model '{model}' wasn't found. Check the model name in settings.",
-                       "network": "Couldn't reach Google. Check your internet connection and try again."}[str(e)]
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return choose_flash(json.load(r).get("models", []))
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return None
+
+
+def test_key(key, model):
+    """Returns (ok, plain-English message, working model name)."""
+    if not key:
+        return False, "No key entered yet.", model
+    for attempt in range(2):
+        try:
+            call_gemini(key, model, 'Reply with the JSON {"ok": true}', timeout=30)
+            return True, f"The key works (using {model}).", model
+        except AIUnavailable as e:
+            if str(e) == "model" and attempt == 0 and (found := find_model(key)) and found != model:
+                model = found  # Google renamed/retired the model: switch to the newest Flash and try again
+                continue
+            return False, {"key": "Google says this key isn't valid. Copy it again from AI Studio and paste it in.",
+                           "limit": "The key works, but today's free limit is used up. It resets tomorrow.",
+                           "model": f"The key works, but no usable Gemini Flash model was found ('{model}' "
+                                    "wasn't available). Try again later, or tell Claude.",
+                           "network": "Couldn't reach Google. Check your internet connection and try again."}[str(e)], model
 
 
 def _num(v):
@@ -153,6 +184,10 @@ def judge_all(items, game, key, model, on_progress):
                     log.warning("Gemini unavailable: %s", e)
                     if str(e) == "limit" and attempt == 0:
                         time.sleep(30)
+                        continue
+                    if str(e) == "model" and attempt == 0 and (found := find_model(key)) and found != model:
+                        model = found
+                        settings.save({"gemini_model": model})
                         continue
                     dead = True
                     break

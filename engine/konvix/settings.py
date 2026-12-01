@@ -7,7 +7,7 @@ from .paths import DATA
 FILE = DATA / "settings.json"
 DEFAULTS = {
     "gemini_key": "",
-    "gemini_model": "gemini-2.5-flash",
+    "gemini_model": "gemini-flash-latest",  # Google's alias for the newest Flash; replaced automatically if it 404s
     "whisper_model": "small",
     "export_folder": str(Path.home() / "Videos" / "KonvixKlips"),
     "first_run_done": False,
