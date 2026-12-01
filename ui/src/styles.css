@@ -94,14 +94,45 @@ input[type=range] { padding: 0; accent-color: var(--orange); height: 28px; }
 .banner { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 14px 18px; margin-bottom: 18px;
   border-radius: 12px; border: 1px solid var(--orange); background: #2a1a0d; }
 .banner p { margin: 0; }
-.toolbar { display: flex; justify-content: space-between; margin: 0 0 12px; color: var(--muted); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; color: var(--muted); font-weight: 600; }
+.toolbar > span { margin-right: auto; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin-bottom: 18px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-bottom: 18px; }
 .card { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 14px; }
 .card.approved { border-color: var(--orange); box-shadow: var(--glow); }
 .card.skipped { opacity: 0.45; }
-.video { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; }
-.video video { width: 100%; height: 100%; display: block; cursor: pointer; }
+/* 9:16 preview laid out like the export. Sizes use the frame's own height/width (cqh/cqw) so text and
+   watermark are the same proportion as on the 1080x1920 export. */
+.frame { position: relative; aspect-ratio: 9 / 16; container-type: size; overflow: hidden; border-radius: 10px;
+  background: #000; cursor: pointer; }
+.frame video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.frame .bg { object-fit: cover; filter: blur(calc(48 / 1080 * 100cqw)) brightness(0.6); transform: scale(1.15); }
+.frame .fg { object-fit: contain; }
+.captions { position: absolute; left: 50%; transform: translate(-50%, -50%); width: calc(960 / 1080 * 100%);
+  text-align: center; color: #fff; font-family: "Arial Black", Arial, sans-serif; font-weight: 900; line-height: 1.2;
+  font-size: calc(var(--px) / 1920 * 100cqh); pointer-events: none;
+  -webkit-text-stroke: calc(var(--px) * 0.14 / 1920 * 100cqh) #000; paint-order: stroke fill; }
+.wm { position: absolute; pointer-events: none; }
+.wm.tl, .wm.bl { left: calc(40 / 1080 * 100cqw); }
+.wm.tr, .wm.br { right: calc(40 / 1080 * 100cqw); }
+.wm.tl, .wm.tr { top: calc(40 / 1920 * 100cqh); }
+.wm.bl, .wm.br { bottom: calc(40 / 1920 * 100cqh); }
+.small { font-size: 13px; margin: 6px 0 0; }
+.exported { margin-top: 10px; padding: 10px; border-radius: 10px; background: #13261a; border: 1px solid #2f6b3f; }
+.exported p { margin: 0 0 8px; color: var(--ok); word-break: break-word; }
+.row.tight { margin-top: 0; gap: 6px; }
+h3 { font-size: 16px; margin: 22px 0 4px; color: var(--orange); }
+.check { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; cursor: pointer; min-height: 38px; }
+.check input { width: 20px; height: 20px; accent-color: var(--orange); }
+.field.inline { flex-direction: row; align-items: center; gap: 8px; margin: 0; }
+.substyle { display: flex; flex-direction: column; gap: 10px; }
+.substyle.compact { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px; }
+input[type=color] { padding: 2px; width: 46px; height: 36px; cursor: pointer; }
+.wm-thumb { max-width: 160px; max-height: 80px; display: block; margin: 6px 0;
+  background: repeating-conic-gradient(#333 0 25%, #222 0 50%) 0 0 / 16px 16px; border-radius: 6px; }
+.upload { display: inline-block; position: relative; overflow: hidden; }
+.upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload:focus-within { outline: 3px solid var(--orange); outline-offset: 2px; }
 .play { position: absolute; left: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
   background: var(--orange); color: #111; font-size: 18px; box-shadow: var(--glow); }
 .trim { position: relative; height: 34px; margin: 12px 8px; background: var(--panel-2); border-radius: 6px; touch-action: none; }

@@ -54,12 +54,25 @@ def extract_audio(job, path, track_indexes, duration):
         raise UserError(f"Not enough disk space. Scanning this recording needs about {need / 1e9 + 1:.1f} GB free "
                         f"on the drive with {out_dir.anchor}, but only {free / 1e9:.1f} GB is free.")
 
-    args = [FFMPEG, "-nostdin", "-v", "error", "-y", "-i", path, "-progress", "pipe:1", "-nostats"]
+    args = [FFMPEG, "-nostdin", "-v", "error", "-y", "-i", path]
     for i in todo:
         args += ["-map", f"0:a:{i}", "-vn", "-ac", "1", "-ar", str(SR), "-f", "s16le",
                  str(raw_path(job.sid, i).with_suffix(".part"))]
+    error = run_with_progress(job, args, duration)
+    if error is not None:
+        raise UserError(f"Couldn't read the audio from '{Path(path).name}'. The file may be damaged. "
+                        f"(ffmpeg: {error})")
+    for i in todo:
+        raw_path(job.sid, i).with_suffix(".part").replace(raw_path(job.sid, i))
+
+
+def run_with_progress(job, args, duration, cwd=None):
+    """Runs ffmpeg, reporting progress to the job and stopping it if the job is cancelled.
+    Returns None on success, or the last line ffmpeg printed on failure."""
+    args = args[:1] + ["-progress", "pipe:1", "-nostats"] + args[1:]
     with tempfile.TemporaryFile() as err:
-        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=err, text=True, creationflags=NO_WINDOW)
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=err, text=True, cwd=cwd,
+                                creationflags=NO_WINDOW)
         try:
             for line in proc.stdout:
                 if line.startswith("out_time_us="):
@@ -73,13 +86,10 @@ def extract_audio(job, path, track_indexes, duration):
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
-        if proc.returncode != 0:
-            err.seek(0)
-            detail = err.read().decode("utf-8", "replace").strip().splitlines()[-1:] or [""]
-            raise UserError(f"Couldn't read the audio from '{Path(path).name}'. The file may be damaged. "
-                            f"(ffmpeg: {detail[0]})")
-    for i in todo:
-        raw_path(job.sid, i).with_suffix(".part").replace(raw_path(job.sid, i))
+        if proc.returncode == 0:
+            return None
+        err.seek(0)
+        return (err.read().decode("utf-8", "replace").strip().splitlines() or [""])[-1]
 
 
 def preview_path(clip_id):

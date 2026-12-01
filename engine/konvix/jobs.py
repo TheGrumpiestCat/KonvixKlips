@@ -48,12 +48,12 @@ _queue = queue.Queue()
 _cancels = {}
 
 
-def submit(session_id, kind):
-    """kind is 'scan' (whole pipeline) or 'ai' (re-run Gemini on cached transcripts)."""
-    db.x("UPDATE sessions SET status='queued', phase='Waiting to start', progress=0, error=NULL WHERE id=?",
-         session_id)
+def submit(session_id, kind, **options):
+    """kind is 'scan' (whole pipeline), 'ai' (re-run Gemini on cached transcripts) or 'export'."""
+    db.x("UPDATE sessions SET status='queued', job=?, phase='Waiting to start', progress=0, error=NULL WHERE id=?",
+         kind, session_id)
     _cancels[session_id] = threading.Event()
-    _queue.put((session_id, kind))
+    _queue.put((session_id, kind, options))
 
 
 def cancel(session_id):
@@ -63,26 +63,36 @@ def cancel(session_id):
 
 
 def _worker():
-    from . import pipeline  # imported here: it pulls in heavy libraries
+    from . import export, notify, pipeline  # imported here: they pull in heavy libraries
+    from .paths import PORT
 
+    run = {"scan": pipeline.run_scan, "ai": pipeline.rerun_ai, "export": export.run_export}
     while True:
-        sid, kind = _queue.get()
+        sid, kind, options = _queue.get()
         job = Job(sid, _cancels[sid])
+        what = "Export" if kind == "export" else "Scan"
         try:
             job.check()
             db.x("UPDATE sessions SET status='running' WHERE id=?", sid)
-            (pipeline.run_scan if kind == "scan" else pipeline.rerun_ai)(job)
+            run[kind](job, **options)
             db.x("UPDATE sessions SET status='done', phase='Done', progress=1 WHERE id=?", sid)
+            result = "Your clips are in the export folder." if kind == "export" else "Your moments are ready to review."
         except Cancelled:
             db.x("UPDATE sessions SET status='cancelled', phase='Cancelled' WHERE id=?", sid)
+            continue
         except UserError as e:
             db.x("UPDATE sessions SET status='failed', error=? WHERE id=?", str(e), sid)
+            result = f"{what} failed. Click to see why."
         except Exception as e:
-            log.exception("scan %s failed during %s", sid, job.name)
+            log.exception("%s %s failed during %s", kind, sid, job.name)
             db.x("UPDATE sessions SET status='failed', error=? WHERE id=?",
                  f"Something went wrong while {job.name.lower() or 'starting'}. "
-                 f"Try scanning again; if it keeps happening, copy this message to Claude. ({type(e).__name__}: {e})",
+                 f"Try again; if it keeps happening, copy this message to Claude. ({type(e).__name__}: {e})",
                  sid)
+            result = f"{what} failed. Click to see why."
+        name = (db.one("SELECT name FROM sessions WHERE id=?", sid) or {}).get("name", "")
+        notify.toast(f"KonvixKlips: {name}", result,
+                     f"http://127.0.0.1:{PORT}/#/review/{sid}")
 
 
 def start():

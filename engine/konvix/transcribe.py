@@ -2,6 +2,7 @@
 transcribed twice."""
 import json
 import os
+import threading
 
 from . import audio, db, settings
 from .paths import MODELS
@@ -13,6 +14,7 @@ os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 _model = None
 _model_name = None
+_lock = threading.Lock()  # one transcription at a time: the scan and the subtitle preview can both ask
 
 
 def _get_model(name):
@@ -32,14 +34,18 @@ def _get_model(name):
 def words_for(session_id, track_index, raw_file, start, end):
     """Word list [{w, s, e}] with times in seconds from the start of the recording."""
     name = settings.load()["whisper_model"]
-    row = db.one("SELECT words FROM transcripts WHERE session_id=? AND track=? AND win_start=? AND win_end=? AND model=?",
-                 session_id, track_index, start, end, name)
+    sql = "SELECT words FROM transcripts WHERE session_id=? AND track=? AND win_start=? AND win_end=? AND model=?"
+    row = db.one(sql, session_id, track_index, start, end, name)
     if row:
         return json.loads(row["words"])
-    segments, _ = _get_model(name).transcribe(audio.read_slice(raw_file, start, end), language="en",
-                                               word_timestamps=True, vad_filter=True)
-    words = [{"w": w.word.strip(), "s": round(start + w.start, 2), "e": round(start + w.end, 2)}
-             for seg in segments for w in (seg.words or []) if w.word.strip()]
-    db.x("INSERT OR REPLACE INTO transcripts VALUES (?,?,?,?,?,?)",
-         session_id, track_index, start, end, name, json.dumps(words))
+    with _lock:
+        row = db.one(sql, session_id, track_index, start, end, name)  # done by someone else while we waited?
+        if row:
+            return json.loads(row["words"])
+        segments, _ = _get_model(name).transcribe(audio.read_slice(raw_file, start, end), language="en",
+                                                   word_timestamps=True, vad_filter=True)
+        words = [{"w": w.word.strip(), "s": round(start + w.start, 2), "e": round(start + w.end, 2)}
+                 for seg in segments for w in (seg.words or []) if w.word.strip()]
+        db.x("INSERT OR REPLACE INTO transcripts VALUES (?,?,?,?,?,?)",
+             session_id, track_index, start, end, name, json.dumps(words))
     return words

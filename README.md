@@ -6,7 +6,7 @@ up as short vertical clips for TikTok, YouTube Shorts and Instagram Reels.
 Everything runs on your PC. Only the *text* of what's said near each moment is sent to Google Gemini to
 judge it. Your video and audio never leave your computer.
 
-> **Current stage: 1 of 4** (find moments and review them). Exporting finished clips with subtitles comes in Stage 2.
+> **Current stage: 2 of 4** (find moments, review them, export vertical clips with subtitles). Pasting links and kill-feed detection come in Stage 3.
 
 ## Install (first time)
 
@@ -33,7 +33,19 @@ The first scan also downloads the speech model (about 460 MB, once).
 1. **First run:** a short setup asks for your free Gemini key (it shows you how to get one) and where finished clips should go. You can skip it and come back from the settings panel.
 2. **New session:** click **Choose a recording…**, pick the game, tell it which audio track is your mic, Discord, or game sound, and pick how picky it should be. Click **Start scan**.
 3. A progress bar shows each step. You can close the browser tab; the scan keeps going. Reopen it from **Your sessions** on the home page.
-4. **Review:** the best 10 moments, ranked. Click a video to play the clip. Drag the orange handles to trim (clips stay 15 to 30 seconds). Edit the title, caption and hashtags for each platform. Click **Approve** or **Skip**.
+   When it's done, a Windows notification pops up; click it to jump to the results.
+4. **Review:** the best 10 moments, ranked, each shown the way the finished clip will look (vertical, blurred
+   background, subtitles, watermark). Click a video to play the clip.
+   - Drag the orange handles to trim (clips stay 15 to 30 seconds).
+   - Change the subtitle highlight color, size, or the swear-word censor in the bar above the clips. Previews update instantly.
+   - If you recorded Mic and Discord on separate tracks, pick whose words become subtitles on each clip.
+   - Edit the title, caption and hashtags for each platform. Click **Approve** or **Skip**.
+5. **Export:** click **Export approved clips**. Each one becomes a 1080×1920 MP4 in your export folder,
+   ready to upload. Then use the **Copy … caption** buttons on each card to paste the caption and hashtags into
+   TikTok, Shorts or Reels. KonvixKlips never posts anything itself.
+
+**Watermark:** in Settings, upload a PNG (a logo with a see-through background works best), then pick the
+corner, size and opacity. Tick or untick **Watermark** in the export bar for each export.
 
 No Gemini key, or the free daily limit is used up? The scan still finishes using loudness and keywords,
 and an orange banner offers to **Re-run the AI step** later.
@@ -45,6 +57,7 @@ Everything personal lives in `%LOCALAPPDATA%\KonvixKlips` (paste that into File 
 | File | What it is |
 | --- | --- |
 | `settings.json` | Your settings, **including your Gemini key**. Never share this file. |
+| `watermark.png` | Your watermark image |
 | `konvix.db` | Your sessions and clips |
 | `temp\` | Extracted audio and preview videos. Safe to delete. |
 | `models\` | The speech model |
@@ -61,6 +74,8 @@ Your original recordings are never copied, moved or changed.
 | The page says it can't reach the engine | The black KonvixKlips window was closed. Run `start.bat` again. |
 | Something broke after an update | Delete the `engine\.venv` and `ui\dist` folders, then run `start.bat` again. |
 | A scan failed | The message says what went wrong. Click **Scan again**. Details are in `engine.log`. |
+| The page looks old after an update | Press Ctrl+F5 to reload it. |
+| No subtitles on a clip | Nobody talked in it, or the wrong track is labeled Mic/Discord. Try "Subtitles from: Everyone". |
 | Picks don't feel right | Try the slider closer to "Catch everything", or tell Claude so it can tune `engine\konvix\scoring.json`. |
 
 ## For developers

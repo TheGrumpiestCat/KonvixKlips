@@ -4,7 +4,7 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**Stage 1 (upload, detect, review): built, waiting for the owner's confirmation.** Do not start Stage 2 until the owner says so.
+**Stage 2 (subtitles and export): built, waiting for the owner's confirmation.** Stage 1 is confirmed. Do not start Stage 3 until the owner says so.
 
 ## The owner
 
@@ -40,6 +40,24 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | Requests whose Host or Origin isn't the app's own are refused (`main.py` middleware) | Stops other websites from talking to the local engine. |
 | Transcripts are cached per session, track, window and Whisper model | Re-opening or re-running the AI step never re-transcribes. |
 
+## Decisions made during Stage 2
+
+| Decision | Why |
+| --- | --- |
+| The engine builds the captions once (`subtitles.chunks`: 2-4 words, a new one after a 0.6 s pause or sentence end, each word with its censored form). The preview overlay (`Captions.jsx`) and the export's ASS file both use them. | Spec: preview and export must look the same. One source means they can't drift apart. |
+| Subtitle font Arial Black (ships with Windows), white with black outline, centered at y=1290 on the 1080x1920 frame. Sizes S/M/L = 72/90/110 px. The highlight color is a setting (default orange `#ff7a1a`). | Spec: large, bold, white, neon highlight, lower-middle. The preview uses the same numbers scaled with CSS container units. |
+| Censor keeps the first letter (`f***`). Swear list is in `keywords.json`. | Matches the spec's example. |
+| Candidate transcript windows now cover the whole preview range (peak ± 25 s, was -20/+15). Older sessions transcribe the missing part on demand when subtitles are first opened. | Subtitles must exist wherever the trim handles can go. |
+| The speaker choice (Everyone / Mic only / Discord only) changes the **subtitles** only. The export audio always mixes every used track (game 0.8, voices 1.0, limiter at 0.95). | The spec calls it a "speaker selector for subtitles". Dropping friends' audio from the clip would be surprising. The selector only shows when there are separate Mic and Discord tracks. |
+| Export: blurred background made at quarter size (gblur, brightness -0.3) and scaled up; gameplay scaled to fit 1080 wide; x264 `veryfast` CRF 20, High profile, yuv420p, AAC 160k, `+faststart`, 30 fps or lower. | Phone-friendly and quick on a CPU. |
+| Files are written as `.part` and renamed when done; the `.ass` file is deleted in `finally`. Name: `<game> - <title> - <session date>.mp4`, title from the TikTok title, ASCII-safe, " (2)" if taken. | No half-written or leftover files, even on cancel. |
+| Watermark: one PNG in app data (`watermark.png`), max 5 MB, PNG signature checked. Corner, size (5-60% of width), opacity and "on by default" are settings; the export toolbar checkbox starts from that setting. 40 px margin. | Spec. |
+| Exports are jobs like scans (`sessions.job` = scan / ai / export), so they get progress, cancel and survive closing the tab. | Spec: every long task is a job. |
+| Windows notification when a scan or export finishes, through Windows PowerShell's built-in toast system (`notify.py`); clicking opens the Review page. | No extra install. Shows under PowerShell's name until the Stage 4 installer registers an app ID (`shortcut:` comment). |
+| "Caption tone" is a free-text setting (default "hype and funny") passed into the Gemini prompt. | The spec lists the setting but no options, so no invented presets. |
+| Non-API responses are sent with `Cache-Control: no-cache`. | After an update the browser was showing the old UI. |
+| Fixing misheard words by clicking them is not built. | Optional in the spec for Stage 2; can come later. |
+
 ## Layout
 
 ```
@@ -55,15 +73,19 @@ engine/konvix/
   transcribe.py           Pass 2a faster-whisper (CPU, int8), cached
   judge.py                Pass 2c Gemini + keyword fallback
   score.py                score, badges, smart bounds, merging
-  pipeline.py             runs the passes in order
+  pipeline.py             runs the passes in order; clip_words for subtitles
+  subtitles.py            captions, censor, ASS file
+  export.py               the 1080x1920 export job
+  notify.py               Windows notifications
   scoring.json            signal weights (tune here)
   keywords.json           fallback phrases and swear words
 engine/tests/             pytest checks for the pure logic
-ui/src/                   React: pages/FirstRun, Home (new session + sessions list), Review; components/
+ui/src/                   React: pages/FirstRun, Home (new session + sessions list), Review;
+                          components/ClipCard (9:16 preview), Captions, TrimBar, SubtitleStyle, WatermarkSettings
 ```
 
 ## Not built yet (later stages)
 
-- Stage 2: live subtitle overlay, export, watermark, censor, Windows notification, "Copy caption" buttons, export toolbar.
+- Stage 2 leftovers: clicking a word to fix it (optional per spec).
 - Stage 3: links (yt-dlp), kill-feed presets (pass 2b).
 - Stage 4: Library screen, temp cleanup, settings export/import, installer, update check, "Copy error report", resuming interrupted scans (for now: "Scan again", which reuses cached audio and transcripts).

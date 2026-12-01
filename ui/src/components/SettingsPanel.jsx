@@ -1,15 +1,20 @@
 import { useState } from 'react'
 import { api } from '../api.js'
+import SubtitleStyle from './SubtitleStyle.jsx'
+import WatermarkSettings from './WatermarkSettings.jsx'
 
-// Always-visible side panel. Subtitle style, censor and watermark settings arrive in Stage 2.
+// Always-visible side panel.
 export default function SettingsPanel({ settings, setSettings }) {
   const [key, setKey] = useState('')
   const [model, setModel] = useState(settings.gemini_model)
+  const [tone, setTone] = useState(settings.caption_tone)
   const [msg, setMsg] = useState(null)
 
   async function save(changes) {
-    try { setSettings(await api('/settings', { method: 'POST', body: changes })) }
-    catch (e) { setMsg({ ok: false, message: e.message }) }
+    try {
+      const s = await api('/settings', { method: 'POST', body: changes })
+      setSettings(old => ({ ...s, wm_version: old.wm_version }))
+    } catch (e) { setMsg({ ok: false, message: e.message }) }
   }
 
   async function testKey() {
@@ -44,10 +49,20 @@ export default function SettingsPanel({ settings, setSettings }) {
         </select>
       </label>
 
+      <label className="field">Caption tone
+        <input value={tone} onChange={e => setTone(e.target.value)} onBlur={() => save({ caption_tone: tone.trim() || 'hype and funny' })} />
+      </label>
+
       <div className="field">Export folder
         <p className="path">{settings.export_folder}</p>
         <button className="btn small ghost" onClick={browse}>Change…</button>
       </div>
+
+      <h3>Subtitles</h3>
+      <SubtitleStyle settings={settings} setSettings={setSettings} />
+
+      <h3>Watermark</h3>
+      <WatermarkSettings settings={settings} setSettings={setSettings} />
 
       <a className="link" href="#/setup">Run the setup wizard again</a>
     </aside>

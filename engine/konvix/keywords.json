@@ -3,6 +3,7 @@
            "run", "help", "he's one", "one shot", "behind you", "push", "nooo", "noo", "come on", "dude", "ahh", "aah"],
   "funny": ["lol", "lmao", "haha", "bro", "why", "what was that", "i'm crying", "dead", "you're trash", "trash",
             "bruh", "noob", "sus", "how", "did you see", "what are you doing", "sorry", "my bad", "idiot", "clown"],
-  "swears": ["fuck", "fucking", "fucked", "shit", "shitty", "bitch", "damn", "dammit", "ass", "asshole", "bastard",
-             "crap", "dick", "piss", "hell"]
+  "swears": ["fuck", "fucking", "fucked", "fucker", "fucks", "motherfucker", "motherfucking", "shit", "shitty",
+             "bullshit", "bitch", "bitches", "damn", "dammit", "goddamn", "ass", "asshole", "bastard", "crap", "dick",
+             "dickhead", "piss", "pissed", "hell", "wtf"]
 }

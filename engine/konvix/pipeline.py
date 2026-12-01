@@ -12,14 +12,18 @@ PREVIEW_PAD = 25  # previews (and trim handles) cover the peak +/- 25 s
 TOP = 10
 
 
-def _session(job):
-    s = db.one("SELECT * FROM sessions WHERE id=?", job.sid)
+SPEAKERS = {"everyone": VOICE, "mic": ("mic",), "discord": ("discord",)}  # subtitle speaker choice -> track labels
+
+
+def load_session(sid):
+    """The session row with only the tracks in use."""
+    s = db.one("SELECT * FROM sessions WHERE id=?", sid)
     s["tracks"] = [t for t in json.loads(s["tracks"]) if t["label"] != "none"]
     return s
 
 
 def run_scan(job):
-    s = _session(job)
+    s = load_session(job.sid)
     if not s["tracks"]:
         raise UserError("No audio tracks are selected, so there's nothing to listen to. "
                         "Start a new session and label at least one track.")
@@ -41,31 +45,50 @@ def run_scan(job):
         media.preview_path(old["id"]).unlink(missing_ok=True)
     db.x("DELETE FROM candidates WHERE session_id=?", job.sid)
     for p, _ in peaks:
+        # The window matches the preview, so subtitles exist wherever the trim handles can go.
         db.x("INSERT INTO candidates(session_id, peak, win_start, win_end, signals) VALUES (?,?,?,?,?)",
-             job.sid, p, max(0, p - 20), min(s["duration"], p + 15),
-             json.dumps(audio.signals(voice, gjump, T, p)))
+             job.sid, p, *preview_range(s, p), json.dumps(audio.signals(voice, gjump, T, p)))
 
     job.phase("Writing down what was said (first scan also downloads the speech model)", 0.35, 0.75)
     cands = db.q("SELECT * FROM candidates WHERE session_id=?", job.sid)
     for k, c in enumerate(cands):
-        _words(s, c)
+        _words(s, c["win_start"], c["win_end"])
         job.update((k + 1) / len(cands))
     _finish(job, s)
 
 
 def rerun_ai(job):
-    _finish(job, _session(job))
+    _finish(job, load_session(job.sid))
 
 
-def _words(s, c):
-    """All voice-track words in the candidate window, in time order, tagged with who said them."""
+def _words(s, start, end, labels=VOICE):
+    """Words said on the given kinds of track between start and end, in time order, tagged with who said them."""
     out = []
     for t in s["tracks"]:
-        if t["label"] in VOICE:
-            ws = transcribe.words_for(s["id"], t["index"], media.raw_path(s["id"], t["index"]),
-                                      c["win_start"], c["win_end"])
+        if t["label"] in labels:
+            ws = transcribe.words_for(s["id"], t["index"], media.raw_path(s["id"], t["index"]), start, end)
             out += [{**w, "who": t["label"]} for w in ws]
     return sorted(out, key=lambda w: w["s"])
+
+
+def clip_words(s, c):
+    """Words for a clip's subtitles: the whole preview range, from the speaker chosen on the card.
+    Older sessions transcribed a shorter window, so this may transcribe now (a few seconds)."""
+    media.extract_audio(_NoJob(s["id"]), s["path"], [t["index"] for t in s["tracks"]], s["duration"])  # no-op if cached
+    return _words(s, *preview_range(s, c["peak"]), SPEAKERS.get(c["speaker"] or "everyone", VOICE))
+
+
+class _NoJob:
+    """Stands in for a Job when audio has to be re-extracted outside a scan (e.g. temp files were cleaned up)."""
+
+    def __init__(self, sid):
+        self.sid = sid
+
+    def update(self, frac):
+        pass
+
+    def check(self):
+        pass
 
 
 def _transcript_text(words, win_start):
@@ -81,13 +104,14 @@ def _transcript_text(words, win_start):
 
 def _finish(job, s):
     cands = db.q("SELECT * FROM candidates WHERE session_id=? ORDER BY peak", job.sid)
-    words = {c["id"]: _words(s, c) for c in cands}
+    words = {c["id"]: _words(s, c["win_start"], c["win_end"]) for c in cands}
 
     job.phase("Asking Gemini which moments are best", 0.75, 0.9)
     st = settings.load()
     items = [{"id": c["id"], "text": _transcript_text(words[c["id"]], c["win_start"]),
               "reaction": json.loads(c["signals"])["reaction"]} for c in cands]
-    results, used_fallback = judge.judge_all(items, s["game"], st["gemini_key"], st["gemini_model"], job.update)
+    results, used_fallback = judge.judge_all(items, s["game"], st["gemini_key"], st["gemini_model"], job.update,
+                                             tone=st["caption_tone"])
 
     job.phase("Scoring and trimming", 0.9, 0.92)
     w = score.weights()

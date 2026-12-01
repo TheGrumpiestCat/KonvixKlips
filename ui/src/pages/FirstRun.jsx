@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { api } from '../api.js'
+import WatermarkSettings from '../components/WatermarkSettings.jsx'
 
 // Shown once on a fresh install (and again from the settings panel). Every step can be skipped.
-export default function FirstRun({ settings, onDone }) {
+export default function FirstRun({ settings, setSettings, onDone }) {
   const [step, setStep] = useState(0)
   const [key, setKey] = useState('')
   const [test, setTest] = useState(null)
@@ -60,6 +61,12 @@ export default function FirstRun({ settings, onDone }) {
       <h1>Where should finished clips go?</h1>
       <p className="path">{folder}</p>
       <button className="btn ghost" onClick={browse}>Choose a different folder…</button>
+    </>,
+    <>
+      <h1>Add a watermark? <span className="muted">(optional)</span></h1>
+      <p>Upload your logo or name as a PNG image and it can go in a corner of every exported clip.
+        You can change or remove it any time in Settings.</p>
+      <WatermarkSettings settings={settings} setSettings={setSettings} />
     </>,
   ]
   const last = step === steps.length - 1

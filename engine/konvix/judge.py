@@ -18,7 +18,7 @@ BATCH = 8
 PROMPT = """You pick the best moments from a long gaming stream to post as TikTok, YouTube Shorts and Instagram Reels clips.
 Game: <<GAME>>
 
-Each candidate below is a ~35 second window. You get its transcript (seconds from the window start, speaker in
+Each candidate below is a ~50 second window. You get its transcript (seconds from the window start, speaker in
 brackets) and any on-screen events. Judge each one and return ONLY a JSON array with one object per candidate:
 {"id": <candidate id>, "funny": 0-10, "hype": 0-10, "standalone": 0-10, "reason": "<one short sentence>",
  "best_start": <seconds from window start>, "best_end": <seconds from window start>,
@@ -30,7 +30,7 @@ funny = funny or ridiculous things said, banter, roasts.
 hype = rage, panic or hype outbursts.
 standalone = would a stranger get it with no context (10 = fully).
 best_start/best_end = the 15-30 seconds worth clipping.
-Titles and captions: hype and funny tone, with emojis, written for each platform. 3 to 6 hashtags each.
+Titles and captions: <<TONE>> tone, with emojis, written for each platform. 3 to 6 hashtags each.
 
 Candidates:
 <<ITEMS>>"""
@@ -205,7 +205,7 @@ def fallback(text, game, reaction):
             "best_end": None, "platforms": {p: dict(plat) for p in PLATFORMS}, "source": "keywords"}
 
 
-def judge_all(items, game, key, model, on_progress):
+def judge_all(items, game, key, model, on_progress, tone="hype and funny"):
     """items: [{id, text, reaction}] where text is the window's transcript. Returns ({id: judgement}, used_fallback)."""
     results = {}
     dead = not key
@@ -213,7 +213,8 @@ def judge_all(items, game, key, model, on_progress):
         batch = items[b:b + BATCH]
         if not dead:
             listing = "\n\n".join(f"Candidate id {it['id']}:\n{it['text'] or '(nobody talks)'}" for it in batch)
-            prompt = PROMPT.replace("<<GAME>>", game).replace("<<ITEMS>>", listing)
+            prompt = (PROMPT.replace("<<GAME>>", game).replace("<<TONE>>", tone[:100] or "hype and funny")
+                      .replace("<<ITEMS>>", listing))
             ids = {it["id"] for it in batch}
             for attempt in range(2):  # retry once on bad output or a per-minute limit
                 try:

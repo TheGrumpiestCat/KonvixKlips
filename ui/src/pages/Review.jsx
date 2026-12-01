@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, fmt } from '../api.js'
 import ClipCard from '../components/ClipCard.jsx'
+import SubtitleStyle from '../components/SubtitleStyle.jsx'
 
 const ACTIVE = ['queued', 'running']
 
-export default function Review({ id }) {
+export default function Review({ id, settings, setSettings }) {
   const [s, setS] = useState(null)
   const [clips, setClips] = useState(null)
   const [showAll, setShowAll] = useState(false)
+  const [watermark, setWatermark] = useState(settings.watermark_on && settings.has_watermark)
   const [error, setError] = useState('')
 
   const loadClips = useCallback(all =>
@@ -15,7 +17,7 @@ export default function Review({ id }) {
 
   useEffect(() => { api(`/sessions/${id}`).then(setS, e => setError(e.message)) }, [id])
 
-  // Live progress while scanning. Closing the tab doesn't stop the scan; reopening reconnects here.
+  // Live progress while scanning or exporting. Closing the tab doesn't stop it; reopening reconnects here.
   const active = s && ACTIVE.includes(s.status)
   useEffect(() => {
     if (!active) return
@@ -30,16 +32,22 @@ export default function Review({ id }) {
 
   useEffect(() => { if (s?.status === 'done') loadClips(showAll) }, [s?.status, showAll, loadClips])
 
-  async function rerun(kind) {
-    setError(''); setClips(null)
+  async function start(path, body) {
+    setError('')
     try {
-      await api(`/sessions/${id}/rerun`, { method: 'POST', body: { kind } })
+      await api(`/sessions/${id}/${path}`, { method: 'POST', body })
       setS(await api(`/sessions/${id}`))
     } catch (e) { setError(e.message) }
   }
+  const rerun = kind => { setClips(null); start('rerun', { kind }) }
+  const exportNow = () => start('export', { watermark })
 
   if (!s) return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>
+  const exporting = s.job === 'export'
   const approved = clips ? clips.clips.filter(c => c.status === 'approved').length : 0
+  const labels = s.tracks.map(t => t.label)
+  const canPickSpeaker = labels.includes('mic') && labels.includes('discord')
+  const showClips = clips && (s.status === 'done' || exporting)
 
   return (
     <div className="review">
@@ -53,39 +61,53 @@ export default function Review({ id }) {
           <div className="progress" role="progressbar" aria-valuenow={Math.round(s.progress * 100)} aria-valuemin="0" aria-valuemax="100">
             <div style={{ width: `${s.progress * 100}%` }} />
           </div>
-          <p className="muted">You can close this tab. The scan keeps going, and this page picks it back up when you return.</p>
-          <button className="btn ghost" onClick={() => api(`/sessions/${id}/cancel`, { method: 'POST' })}>Cancel scan</button>
+          <p className="muted">You can close this tab. It keeps going, and this page picks it back up when you return.</p>
+          <button className="btn ghost" onClick={() => api(`/sessions/${id}/cancel`, { method: 'POST' })}>Cancel</button>
         </div>}
 
         {s.status === 'failed' && <div className="errorbox" role="alert">
           <p>{s.error}</p>
-          <button className="btn" onClick={() => rerun('scan')}>Scan again</button>
+          {exporting
+            ? <button className="btn" onClick={exportNow}>Try the export again</button>
+            : <button className="btn" onClick={() => rerun('scan')}>Scan again</button>}
         </div>}
         {['cancelled', 'interrupted'].includes(s.status) && <div className="errorbox">
-          <p>{s.status === 'cancelled' ? 'This scan was cancelled.' : 'This scan stopped because KonvixKlips was closed.'} Anything
-            already done (audio, transcripts) is saved, so scanning again is quicker.</p>
-          <button className="btn" onClick={() => rerun('scan')}>Scan again</button>
+          {exporting
+            ? <><p>The export stopped before it finished. Clips already exported are saved.</p>
+              <button className="btn" onClick={exportNow}>Export again</button></>
+            : <><p>{s.status === 'cancelled' ? 'This scan was cancelled.' : 'This scan stopped because KonvixKlips was closed.'} Anything
+              already done (audio, transcripts) is saved, so scanning again is quicker.</p>
+              <button className="btn" onClick={() => rerun('scan')}>Scan again</button></>}
         </div>}
       </section>
 
-      {s.status === 'done' && !!s.ai_fallback && <div className="banner" role="status">
+      {showClips && !!s.ai_fallback && <div className="banner" role="status">
         <p>Gemini wasn't available (no key, a bad key, or today's free limit is used up), so these picks are less smart:
           they're based on loudness and keywords only.</p>
-        <button className="btn small" onClick={() => rerun('ai')}>Re-run the AI step</button>
+        <button className="btn small" onClick={() => rerun('ai')} disabled={active}>Re-run the AI step</button>
       </div>}
-
-      {s.status === 'done' && s.speech_note && <div className="banner" role="status"><p>{s.speech_note}</p></div>}
+      {showClips && s.speech_note && <div className="banner" role="status"><p>{s.speech_note}</p></div>}
 
       {error && <p className="error" role="alert">{error}</p>}
 
-      {s.status === 'done' && clips && <>
-        <div className="toolbar">
+      {showClips && <>
+        <div className="toolbar panel">
           <span>{clips.total} moment{clips.total === 1 ? '' : 's'} found · {approved} approved</span>
+          <SubtitleStyle settings={settings} setSettings={setSettings} compact />
+          <label className="check">
+            <input type="checkbox" checked={watermark} disabled={!settings.has_watermark}
+              onChange={e => setWatermark(e.target.checked)} />
+            Watermark{!settings.has_watermark && ' (upload one in Settings)'}
+          </label>
+          <button className="btn" disabled={!approved || active} onClick={exportNow}>
+            Export {approved} approved clip{approved === 1 ? '' : 's'}</button>
+          <button className="btn ghost small" onClick={() => api('/open-export-folder', { method: 'POST' })}>Open export folder</button>
         </div>
         {clips.total === 0 && <p className="panel">No moments stood out. Start a new session with the slider closer to
           “Catch everything”.</p>}
         <div className="grid">
-          {clips.clips.map(c => <ClipCard key={c.id} clip={c}
+          {clips.clips.map(c => <ClipCard key={c.id} clip={c} settings={settings} watermark={watermark}
+            canPickSpeaker={canPickSpeaker}
             onChange={nc => setClips(cs => ({ ...cs, clips: cs.clips.map(x => (x.id === nc.id ? nc : x)) }))} />)}
         </div>
         {!showAll && clips.total > clips.clips.length &&

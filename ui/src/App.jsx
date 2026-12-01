@@ -21,8 +21,10 @@ export default function App() {
   if (error) page = <p className="error">Can't reach the engine: {error}. Is the KonvixKlips window still open?</p>
   else if (!settings) page = <p className="muted">Loading…</p>
   else if (route === '#/setup' || !settings.first_run_done)
-    page = <FirstRun settings={settings} onDone={s => { setSettings(s); location.hash = '' }} />
-  else if (route.startsWith('#/review/')) page = <Review key={route} id={Number(route.split('/')[2])} />
+    page = <FirstRun settings={settings} setSettings={setSettings}
+      onDone={s => { setSettings(old => ({ ...s, wm_version: old.wm_version })); location.hash = '' }} />
+  else if (route.startsWith('#/review/'))
+    page = <Review key={route} id={Number(route.split('/')[2])} settings={settings} setSettings={setSettings} />
   else page = <Home settings={settings} setSettings={setSettings} />
 
   return (

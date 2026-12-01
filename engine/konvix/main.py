@@ -1,13 +1,15 @@
 """The local web server. Listens on 127.0.0.1 only and serves both the API and the built UI."""
 import asyncio
 import json
+import os
 import threading
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, jobs, judge, media, pipeline, score, settings
+from . import db, jobs, judge, media, pipeline, score, settings, subtitles
 from .jobs import UserError
 from .paths import PORT, UI_DIST
 
@@ -22,7 +24,10 @@ async def only_this_app(request: Request, call_next):
     if request.headers.get("host") not in ALLOWED_HOSTS or (
             origin and origin.split("://", 1)[-1] not in ALLOWED_HOSTS):
         return JSONResponse({"detail": "Forbidden"}, status_code=403)
-    return await call_next(request)
+    response = await call_next(request)
+    if not request.url.path.startswith("/api"):
+        response.headers["Cache-Control"] = "no-cache"  # always check for a newer UI after an update
+    return response
 
 
 @app.exception_handler(UserError)
@@ -151,7 +156,7 @@ async def session_events(sid: int, request: Request):
 
     async def stream():
         while not await request.is_disconnected():
-            s = db.one("SELECT status, phase, progress, error FROM sessions WHERE id=?", sid)
+            s = db.one("SELECT status, job, phase, progress, error FROM sessions WHERE id=?", sid)
             yield f"data: {json.dumps(s)}\n\n"
             if s["status"] not in ("queued", "running"):
                 break
@@ -168,11 +173,55 @@ def cancel(sid: int):
 
 @app.post("/api/sessions/{sid}/rerun")
 def rerun(sid: int, body: dict):
-    s = _get_session(sid)
-    if s["status"] in ("queued", "running"):
-        raise UserError("This session is already scanning.")
+    _not_busy(sid)
     jobs.submit(sid, "ai" if body.get("kind") == "ai" else "scan")
     return {"ok": True}
+
+
+def _not_busy(sid):
+    if _get_session(sid)["status"] in ("queued", "running"):
+        raise UserError("This session is busy. Wait for the current scan or export to finish.")
+
+
+@app.post("/api/sessions/{sid}/export")
+def export_clips(sid: int, body: dict):
+    _not_busy(sid)
+    jobs.submit(sid, "export", watermark=bool(body.get("watermark")))
+    return {"ok": True}
+
+
+@app.post("/api/open-export-folder")
+def open_export_folder():
+    folder = Path(settings.load()["export_folder"])
+    folder.mkdir(parents=True, exist_ok=True)
+    os.startfile(folder)  # opens File Explorer
+    return {"ok": True}
+
+
+# ---------- watermark ----------
+
+@app.post("/api/watermark")
+async def upload_watermark(request: Request):
+    data = await request.body()
+    if len(data) > 5_000_000:
+        raise UserError("That image is too big. Use a PNG under 5 MB.")
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise UserError("The watermark has to be a PNG image (PNG keeps the see-through parts).")
+    settings.WATERMARK.write_bytes(data)
+    return settings.public(settings.save({"watermark_on": True}))
+
+
+@app.get("/api/watermark")
+def get_watermark():
+    if not settings.WATERMARK.exists():
+        raise HTTPException(404, "No watermark uploaded.")
+    return FileResponse(settings.WATERMARK, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@app.delete("/api/watermark")
+def delete_watermark():
+    settings.WATERMARK.unlink(missing_ok=True)
+    return settings.public(settings.save({"watermark_on": False}))
 
 
 # ---------- clips ----------
@@ -183,7 +232,9 @@ def _clip_out(s, c):
     return {"id": c["id"], "rank": c["rank"], "score": c["score"], "badges": json.loads(c["badges"] or "[]"),
             "peak": c["peak"], "start": c["clip_start"], "end": c["clip_end"], "preview_start": lo,
             "preview_end": hi, "reason": ai.get("reason", ""), "platforms": ai.get("platforms", {}),
-            "status": c["status"]}
+            "status": c["status"], "speaker": c["speaker"] or "everyone",
+            # file name only: full paths stay in the engine
+            "exported": Path(c["export_path"]).name if c["export_path"] and Path(c["export_path"]).exists() else None}
 
 
 @app.get("/api/sessions/{sid}/clips")
@@ -222,20 +273,31 @@ def update_clip(cid: int, body: dict):
                 ai.setdefault("platforms", {}).setdefault(p, {}).update(
                     {k: str(v) for k, v in fields.items() if k in ("title", "caption", "hashtags")})
         db.x("UPDATE candidates SET ai=? WHERE id=?", json.dumps(ai), cid)
+    if "speaker" in body:
+        if body["speaker"] not in pipeline.SPEAKERS:
+            raise UserError("Unknown speaker choice.")
+        db.x("UPDATE candidates SET speaker=? WHERE id=?", body["speaker"], cid)
     return _clip_out(s, _get_clip(cid))
 
 
-_preview_locks = {}
+_clip_locks = {}
 
 
 @app.get("/api/clips/{cid}/preview")
 def preview(cid: int):
     c = _get_clip(cid)
-    s = _get_session(c["session_id"])
-    s["tracks"] = [t for t in json.loads(s["tracks"]) if t["label"] != "none"]
-    with _preview_locks.setdefault(cid, threading.Lock()):  # two requests for one clip make it once
+    s = pipeline.load_session(c["session_id"])
+    with _clip_locks.setdefault(cid, threading.Lock()):  # two requests for one clip make it once
         out = pipeline.ensure_preview(s, cid, c["peak"])
     return FileResponse(out, media_type="video/mp4")
+
+
+@app.get("/api/clips/{cid}/subtitles")
+def clip_subtitles(cid: int):
+    """Captions for the whole preview range, from the speaker chosen on the card. Each word comes with its
+    censored form; the export uses exactly the same captions."""
+    c = _get_clip(cid)
+    return {"captions": subtitles.chunks(pipeline.clip_words(pipeline.load_session(c["session_id"]), c))}
 
 
 # The built UI. Mounted last so /api routes win.

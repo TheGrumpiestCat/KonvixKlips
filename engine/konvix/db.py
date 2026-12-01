@@ -44,8 +44,19 @@ def x(sql, *args):
     return conn().execute(sql, args).lastrowid
 
 
+ADDED_COLUMNS = [  # columns added after Stage 1; older databases get them on start
+    ("sessions", "job TEXT"),
+    ("candidates", "speaker TEXT DEFAULT 'everyone'"),
+    ("candidates", "export_path TEXT"),
+]
+
+
 def init():
     conn().executescript(SCHEMA)
+    have = {t: {r["name"] for r in q(f"PRAGMA table_info({t})")} for t in ("sessions", "candidates")}
+    for table, col in ADDED_COLUMNS:
+        if col.split()[0] not in have[table]:
+            x(f"ALTER TABLE {table} ADD COLUMN {col}")
     # A scan that was running when the engine closed can't still be running now.
     x("UPDATE sessions SET status='interrupted', phase='Stopped when the engine closed' "
       "WHERE status IN ('queued','running')")

@@ -1,48 +1,85 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, fmt } from '../api.js'
+import Captions from './Captions.jsx'
 import TrimBar from './TrimBar.jsx'
 
 const PLATFORMS = [['tiktok', 'TikTok'], ['shorts', 'Shorts'], ['reels', 'Reels']]
+const SPEAKERS = [['everyone', 'Everyone'], ['mic', 'Mic only'], ['discord', 'Discord only']]
 
-export default function ClipCard({ clip, onChange }) {
-  const video = useRef(null)
+// One clip: a 9:16 preview laid out like the export (blurred background, gameplay in the middle,
+// live subtitles, watermark), trim handles, titles, and approve/skip.
+export default function ClipCard({ clip, onChange, settings, watermark, canPickSpeaker }) {
+  const fg = useRef(null)
+  const bg = useRef(null)
   const [start, setStart] = useState(clip.start)
   const [end, setEnd] = useState(clip.end)
   const [now, setNow] = useState(clip.start)
+  const [captions, setCaptions] = useState(null)
   const [plat, setPlat] = useState('tiktok')
   const [text, setText] = useState(clip.platforms)
+  const [copied, setCopied] = useState('')
   const [error, setError] = useState('')
   const t0 = clip.preview_start // the preview file starts here in the original recording
+  const endRef = useRef(end)
+  endRef.current = end // the play loop reads this, so dragging the end handle while playing takes effect
+
+  useEffect(() => {
+    setCaptions(null)
+    api(`/clips/${clip.id}/subtitles`).then(r => setCaptions(r.captions), e => setError(e.message))
+  }, [clip.id, clip.speaker])
 
   async function save(patch) {
     setError('')
     try { onChange(await api(`/clips/${clip.id}`, { method: 'PATCH', body: patch })) } catch (e) { setError(e.message) }
   }
 
-  function seek(t) { if (video.current) video.current.currentTime = t - t0 }
+  function seek(t) {
+    for (const v of [fg.current, bg.current]) if (v) v.currentTime = t - t0
+    setNow(t)
+  }
+
+  // Smooth subtitle timing: follow the video every frame while it plays (timeupdate only fires ~4x a second).
+  function tick() {
+    const v = fg.current
+    if (!v || v.paused) return
+    const t = v.currentTime + t0
+    if (t >= endRef.current) { v.pause(); bg.current?.pause(); return }
+    if (bg.current && Math.abs(bg.current.currentTime - v.currentTime) > 0.3) bg.current.currentTime = v.currentTime
+    setNow(t)
+    requestAnimationFrame(tick)
+  }
 
   function play() {
-    const v = video.current
-    if (!v.paused) return v.pause()
+    const v = fg.current
+    if (!v.paused) { v.pause(); bg.current?.pause(); return }
     if (v.currentTime + t0 < start || v.currentTime + t0 >= end - 0.1) seek(start)
-    v.play()
+    v.play().then(() => { bg.current?.play(); requestAnimationFrame(tick) })
+  }
+
+  async function copy(p) {
+    const d = text[p] || {}
+    await navigator.clipboard.writeText([d.caption, d.hashtags].filter(Boolean).join('\n\n'))
+    setCopied(p); setTimeout(() => setCopied(''), 1500)
   }
 
   const p = text[plat] || { title: '', caption: '', hashtags: '' }
   const edit = (field, value) => setText({ ...text, [plat]: { ...p, [field]: value } })
+  const src = `/api/clips/${clip.id}/preview`
+  const wm = watermark && settings.has_watermark
 
   return (
     <article className={'card ' + clip.status}>
-      <div className="video">
-        <video ref={video} src={`/api/clips/${clip.id}/preview`} preload="metadata" playsInline
-          onLoadedMetadata={() => seek(start)} onClick={play}
-          onTimeUpdate={e => {
-            const t = e.target.currentTime + t0
-            setNow(t)
-            if (t >= end && !e.target.paused) e.target.pause()
-          }} />
-        <button className="play" onClick={play} aria-label="Play or pause this clip">▶</button>
+      <div className="frame" onClick={play}>
+        <video ref={bg} src={src} muted playsInline preload="metadata" className="bg" aria-hidden="true" tabIndex="-1" />
+        <video ref={fg} src={src} playsInline preload="metadata" className="fg"
+          onLoadedMetadata={() => seek(start)} onPause={() => bg.current?.pause()} />
+        <Captions captions={captions} t={now} start={start} end={end} color={settings.sub_color}
+          size={settings.sub_size} censor={settings.censor} />
+        {wm && <img className={'wm ' + settings.watermark_corner} src={`/api/watermark?v=${settings.wm_version || 0}`} alt=""
+          style={{ width: `${settings.watermark_size}%`, opacity: settings.watermark_opacity / 100 }} />}
+        <button className="play" onClick={e => { e.stopPropagation(); play() }} aria-label="Play or pause this clip">▶</button>
       </div>
+      {!captions && !error && <p className="muted small">Loading subtitles…</p>}
 
       <TrimBar lo={clip.preview_start} hi={clip.preview_end} start={start} end={end} now={now}
         onMove={(s, e, which) => { setStart(s); setEnd(e); seek(which === 'start' ? s : Math.max(s, e - 1.5)) }}
@@ -54,6 +91,12 @@ export default function ClipCard({ clip, onChange }) {
       </div>
       <div className="badges">{clip.badges.map(b => <span key={b} className="badge">{b}</span>)}</div>
       {clip.reason && <p className="reason">{clip.reason}</p>}
+
+      {canPickSpeaker && <label className="field">Subtitles from
+        <select value={clip.speaker} onChange={e => save({ speaker: e.target.value })}>
+          {SPEAKERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </label>}
 
       <div className="tabs" role="tablist">
         {PLATFORMS.map(([k, l]) => <button key={k} role="tab" aria-selected={plat === k}
@@ -68,6 +111,14 @@ export default function ClipCard({ clip, onChange }) {
       <label className="field">Hashtags
         <input value={p.hashtags} onChange={e => edit('hashtags', e.target.value)} onBlur={() => save({ platforms: { [plat]: p } })} />
       </label>
+
+      {clip.exported && <div className="exported">
+        <p>✓ Exported as <b>{clip.exported}</b></p>
+        <div className="row tight">
+          {PLATFORMS.map(([k, l]) => <button key={k} className="btn small ghost" onClick={() => copy(k)}>
+            {copied === k ? 'Copied!' : `Copy ${l} caption`}</button>)}
+        </div>
+      </div>}
 
       {error && <p className="error" role="alert">{error}</p>}
       <div className="row">
