@@ -11,9 +11,9 @@ import urllib.parse
 from pathlib import Path
 
 from . import settings
-from .jobs import report
+from .jobs import UserError, report
 from .media import NO_WINDOW
-from .paths import ROOT, TEMP
+from .paths import FROZEN, ROOT, TEMP, YTDLP
 
 log = logging.getLogger("konvix")
 HOSTS = ("youtube.com", "youtu.be", "twitch.tv")
@@ -100,7 +100,7 @@ PROGRESS = "download:KK %(progress.downloaded_bytes)s %(progress.total_bytes)s %
 
 def args_for(url, out_dir):
     ffmpeg_dir = ROOT / "tools" / "ffmpeg"
-    return [sys.executable, "-m", "yt_dlp", "--no-playlist", "--newline", "--progress", "--no-mtime",
+    return [*YTDLP, "--no-playlist", "--newline", "--progress", "--no-mtime",
             "--progress-template", PROGRESS, "--print", "after_move:KKFILE %(filepath)s", "--no-simulate",
             "-f", "bv*[height<=1080]+ba/b[height<=1080]/b",  # 1080p is plenty for a 1080-wide vertical clip
             "--merge-output-format", "mkv", "-o", "%(title).80B [%(id)s].%(ext)s",
@@ -161,12 +161,16 @@ def _int(x):
 
 
 def update_downloader():
-    """pip-updates yt-dlp inside the engine's own Python. Returns the new version text."""
-    r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "yt-dlp"], capture_output=True,
+    """Updates yt-dlp: the installed app's yt-dlp.exe updates itself; the dev setup uses pip. Returns the version."""
+    if FROZEN and not YTDLP[0].endswith(".exe"):
+        raise UserError("The downloader is built into this version of KonvixKlips. It gets updated when you install "
+                        "a new version (a banner at the top tells you when one is out).")
+    cmd = [*YTDLP, "-U"] if YTDLP[0].endswith(".exe") else [sys.executable, "-m", "pip", "install", "-q", "-U", "yt-dlp"]
+    r = subprocess.run(cmd, capture_output=True,
                        text=True, creationflags=NO_WINDOW, timeout=300)
     if r.returncode != 0:
         log.warning("yt-dlp update failed: %s", r.stderr.strip()[-300:])
         return None
-    v = subprocess.run([sys.executable, "-m", "yt_dlp", "--version"], capture_output=True, text=True,
+    v = subprocess.run([*YTDLP, "--version"], capture_output=True, text=True,
                        creationflags=NO_WINDOW)
     return v.stdout.strip()

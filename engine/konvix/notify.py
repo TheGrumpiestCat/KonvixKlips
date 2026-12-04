@@ -5,10 +5,13 @@ import os
 import subprocess
 from xml.sax.saxutils import escape, quoteattr
 
+from .paths import FROZEN
+
 log = logging.getLogger("konvix")
 
-# shortcut: shows under PowerShell's name/icon; the Stage 4 installer can register KonvixKlips' own app ID.
-APP_ID = r"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe"
+# The installer's Start menu shortcut registers the "KonvixKlips" app ID. The dev setup (start.bat) has no
+# shortcut, so its notifications show under PowerShell's name instead.
+APP_ID = "KonvixKlips" if FROZEN else r"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe"
 SCRIPT = (
     "$null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime];"
     "$null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime];"

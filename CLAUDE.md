@@ -4,8 +4,8 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**Stages 1, 2 and 3 are confirmed** (Stage 3 on 2026-11-30). Do not start Stage 4 until the owner says so.
-Owner: small Stage 2 refinements can come later.
+**Stage 4 in progress** (started 2026-12-04). Stages 1-3 are confirmed. Owner: small Stage 2 refinements can come later.
+Built: Library, settings transfer, error reports, resume, update check, installer. Left: first GitHub push and release (owner's OK needed).
 
 ## The owner
 
@@ -28,7 +28,7 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | When Gemini says "busy" (HTTP 5xx), a scan switches to Flash-Lite for the rest of that scan (`judge.backup_model`; an older Flash if the key has no Lite model), else waits 30 s and retries once, else falls back to keywords. The key test counts "busy" as a working key. | Owner asked for it; the newest Flash is often overloaded on the free tier (seen Nov 2026). |
 | Whisper loads with `local_files_only` once downloaded; Hugging Face telemetry and the symlink warning are off | Stay local: no website contact per scan, works offline. |
 | Review shows a note when a scan had no voice track or heard no speech (`main.speech_note`) | The owner's first real test was a Snipping Tool recording with no mic; silent clips looked like a bad scan. |
-| Gemini keys may not start with `AIza` (the owner's starts with `AQ.`) | Don't validate key format; just test it. |
+| Gemini keys may not start with `AIza` (newer keys use other prefixes) | Don't validate key format; just test it. |
 | ffmpeg 9.1 "essentials" build from gyan.dev in `tools/ffmpeg/` (git-ignored) | Owner agreed to the download. |
 | Scans run on one background **thread** in the engine process, not a separate process | Simpler; ffmpeg and Whisper do the heavy work outside Python's lock, so the UI stays responsive. Cancel = flag + kill ffmpeg. |
 | Pass 1 extracts each used track once to 16 kHz mono raw files in `temp/session<id>/` (about 115 MB per track per hour) | Reads the big file only once; Whisper then slices windows from the raw files. A free-disk check runs first. |
@@ -77,10 +77,29 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | Kill feed signal: 0.5 per kill within ±15 s of the peak, +0.6 for a win, capped at 1. Events are also listed in the Gemini transcript. | Weight stays 0.15 (scoring.json). Badge at ≥ 0.5 = one kill or a win. |
 | Samples go in `samples/` (git-ignored) | Screenshots show gamertags; the repo is public. |
 
+## Decisions made during Stage 4
+
+| Decision | Why |
+| --- | --- |
+| The Library is the session list on the home page (clip / approved / exported counts, "Recording missing" badge), not a separate page | Opening a session already shows its saved clips without re-scanning. |
+| A missing recording blocks scanning, new previews and export (`pipeline.need_original`); "Find the recording…" re-links it if the length matches within 2 s. Cached previews still play. | Spec: warn and disable until re-linked. |
+| Temp cleanup (`cleanup.py`): everything in `temp/` except folders of a running job and the download folder. Files untouched for 14 days go at start-up; "Clean up now" deletes all and shows the size first. Subtitles re-extract audio only if the transcript isn't cached. | Spec default 14 days; transcripts and screen events live in the DB, so temp files are always re-makeable. |
+| Settings export/import: caption tone, subtitle style, censor, watermark settings + the PNG (base64). Never the key, export folder or models. Every imported value is checked. | Spec; a settings file can come from someone else. |
+| One `jobs.report()` builds every error report (version, step, error; folders cut to file names; the key replaced if it ever appears). API errors carry `report`; failed jobs store `sessions.error_report`; `ErrorMsg.jsx` shows the message + "Copy error report" everywhere. | Spec: every failure gets the button. |
+| "Resume the scan" re-runs the scan, which reuses extracted audio, transcripts and now screen events (copied over by window). | Spec's resume, without a separate resume code path. |
+| Update check (`update.py`): GitHub's latest release of TheGrumpiestCat/KonvixKlips, at most once a day, in the background, cached in `update.json`. The banner only links to a URL on that repo. | Spec. Nothing about the user is sent; failures (offline, no release yet) are silent. |
+| Installer: PyInstaller one-folder build (`konvixklips.py` entry) + Inno Setup (`installer/KonvixKlips.iss`), per-user install to `%LOCALAPPDATA%\Programs\KonvixKlips`, no admin. `build.bat` does it all. About 200 MB. | Spec. Per-user so no admin prompt and the app folder stays writable. |
+| The installed app runs its built-in yt-dlp (`KonvixKlips.exe --yt-dlp`). "Update downloader" says it updates with the app. A `tools/yt-dlp.exe` next to the app is used instead when present (it can self-update). | Downloading yt-dlp.exe at build time was blocked by a permission check; the owner can allow it later. |
+| The Start-menu shortcut sets AppUserModelID "KonvixKlips", so installed notifications show the app's name. | Was a Stage 2 `shortcut:`. |
+| Tested: silent install into a scratch folder, run with Python/Node/ffmpeg off PATH and scratch app data: engine, UI, second launch, built-in yt-dlp, full Siege scan, export, uninstall. Not tested on a second PC. | |
+
 ## Layout
 
 ```
 start.bat                 sets up on first run, then starts the engine (opens the browser)
+build.bat                 builds installer\Output\KonvixKlips-Setup-<version>.exe (PyInstaller + Inno Setup)
+installer/KonvixKlips.iss the Inno Setup recipe
+engine/konvixklips.py     entry point of the installed app
 engine/konvix/
   __main__.py             entry point; second launch just opens the browser
   main.py                 FastAPI routes + serves ui/dist
@@ -96,17 +115,20 @@ engine/konvix/
   subtitles.py            captions, censor, ASS file
   export.py               the 1080x1920 export job
   download.py             paste-a-link downloads (yt-dlp)
+  cleanup.py              temp files: size, clean, 14-day auto-clean
+  update.py               daily GitHub release check
   screen.py               Pass 2b on-screen events (RapidOCR); presets/<game>.json holds the regions
   notify.py               Windows notifications
   scoring.json            signal weights (tune here)
   keywords.json           fallback phrases and swear words
 engine/tests/             pytest checks for the pure logic
 ui/src/                   React: pages/FirstRun, Home (new session + sessions list), Review;
-                          components/ClipCard (9:16 preview), Captions, TrimBar, SubtitleStyle, WatermarkSettings
+                          components/ClipCard (9:16 preview), Captions, TrimBar, SubtitleStyle, WatermarkSettings, ErrorMsg
 ```
 
 ## Not built yet (later stages)
 
 - Stage 2 leftovers: clicking a word to fix it (optional per spec).
 - Stage 3: presets for Fortnite, Warzone and Apex (need samples; owner only plays Siege).
-- Stage 4: Library screen, temp cleanup, settings export/import, installer, update check, "Copy error report", resuming interrupted scans (for now: "Scan again", which reuses cached audio and transcripts).
+- Stage 4: first push to GitHub and the first release (v1.0.0).
+- An app icon (the installer and shortcut use Windows' default icon).

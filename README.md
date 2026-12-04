@@ -6,9 +6,34 @@ up as short vertical clips for TikTok, YouTube Shorts and Instagram Reels.
 Everything runs on your PC. Only the *text* of what's said near each moment is sent to Google Gemini to
 judge it. Your video and audio never leave your computer.
 
-> **Current stage: 3 of 4** (find moments, review them, export vertical clips with subtitles, paste links, and spot your kills and wins in Rainbow Six Siege).
+## Install
 
-## Install (first time)
+1. Go to the [latest release](https://github.com/TheGrumpiestCat/KonvixKlips/releases/latest) and download
+   **`KonvixKlips-Setup-<version>.exe`** (about 200 MB).
+2. Run it. Windows will probably show a blue **"Windows protected your PC"** box, because the installer isn't
+   signed (signing costs money every year). Click **More info**, then **Run anyway**.
+3. Click through the installer. It installs just for you (no admin password) and adds a **KonvixKlips** desktop
+   shortcut. Tick **Start KonvixKlips now** at the end.
+
+Nothing else is needed: Python, ffmpeg and the downloader are built in.
+
+**Updates:** when a newer version is out, a banner at the top of the app offers a download button. Nothing
+updates by itself. Run the new installer over the old one; your sessions, clips, settings and key are kept.
+
+**Uninstall:** Windows Settings → Apps → KonvixKlips → Uninstall. Your data folder (see below) is left alone,
+so delete it yourself if you want everything gone.
+
+## Run it
+
+Double-click the **KonvixKlips** desktop shortcut (or find it in the Start menu).
+
+- Your browser opens at `http://127.0.0.1:47821`. The app is only reachable from this PC.
+- **Keep the black KonvixKlips window open** while you use the app. Close it to quit.
+- Clicking the shortcut again while it's running just opens the browser again.
+
+The first scan also downloads the speech model (about 460 MB, once).
+
+## Run it from the source code (developers)
 
 You need these free programs installed once:
 
@@ -17,22 +42,14 @@ You need these free programs installed once:
 3. **ffmpeg**: download `ffmpeg-release-essentials.zip` from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/),
    open the zip, and copy `ffmpeg.exe` and `ffprobe.exe` from its `bin` folder into `tools\ffmpeg\` in this project.
 
-## Run it
-
-Double-click **`start.bat`** in this folder (or run it from a terminal).
-
-- The first start takes a few minutes while it installs the Python libraries and builds the screens.
-- Your browser opens at `http://127.0.0.1:47821`. The app is only reachable from this PC.
-- **Keep the black KonvixKlips window open** while you use the app. Close it to quit.
-- Running `start.bat` again while it's already running just opens the browser again.
-
-The first scan also downloads the speech model (about 460 MB, once).
+Then double-click **`start.bat`**. The first start takes a few minutes while it installs the Python libraries
+and builds the screens.
 
 ## Using it
 
 1. **First run:** a short setup asks for your free Gemini key (it shows you how to get one) and where finished clips should go. You can skip it and come back from the settings panel.
 2. **New session:** click **Choose a recording…** (or paste a link to your own Twitch or YouTube video and click **Download**; it's saved in your export folder's `Downloads` folder), pick the game, tell it which audio track is your mic, Discord, or game sound, and pick how picky it should be. Click **Start scan**.
-3. A progress bar shows each step. You can close the browser tab; the scan keeps going. Reopen it from **Your sessions** on the home page.
+3. A progress bar shows each step. You can close the browser tab; the scan keeps going. Reopen it from the **Library** on the home page.
    When it's done, a Windows notification pops up; click it to jump to the results.
 4. **Review:** the best 10 moments, ranked, each shown the way the finished clip will look (vertical, blurred
    background, subtitles, watermark). Click a video to play the clip.
@@ -43,6 +60,14 @@ The first scan also downloads the speech model (about 460 MB, once).
 5. **Export:** click **Export approved clips**. Each one becomes a 1080×1920 MP4 in your export folder,
    ready to upload. Then use the **Copy … caption** buttons on each card to paste the caption and hashtags into
    TikTok, Shorts or Reels. KonvixKlips never posts anything itself.
+
+**Library:** every session is listed on the home page with its clip counts. Opening one shows its clips
+straight away, no re-scan. If a recording was moved or deleted it says **Recording missing**; open the session
+and click **Find the recording…** to point to its new place. **Clean up now** deletes temporary audio and
+preview files (they're made again when needed); files older than 14 days are cleaned up automatically.
+
+**Share your settings:** in Settings, **Export settings** saves your subtitle style, caption tone, censor and
+watermark to a file. A friend clicks **Import settings…** to load it. Your Gemini key is never in that file.
 
 **Watermark:** in Settings, upload a PNG (a logo with a see-through background works best), then pick the
 corner, size and opacity. Tick or untick **Watermark** in the export bar for each export.
@@ -59,7 +84,8 @@ Everything personal lives in `%LOCALAPPDATA%\KonvixKlips` (paste that into File 
 | `settings.json` | Your settings, **including your Gemini key**. Never share this file. |
 | `watermark.png` | Your watermark image |
 | `konvix.db` | Your sessions and clips |
-| `temp\` | Extracted audio and preview videos. Safe to delete. |
+| `temp\` | Extracted audio and preview videos. Safe to delete (or use **Clean up now**). |
+| `update.json` | When the app last checked GitHub for a new version |
 | `models\` | The speech model |
 | `engine.log` | Error details, for troubleshooting |
 
@@ -69,12 +95,14 @@ Your original recordings are never copied, moved or changed.
 
 | Problem | Try this |
 | --- | --- |
-| "Python was not found" | Install Python and tick "Add python.exe to PATH", then run `start.bat` again. |
-| "ffmpeg is missing" | See step 3 of Install. |
-| The page says it can't reach the engine | The black KonvixKlips window was closed. Run `start.bat` again. |
-| Something broke after an update | Delete the `engine\.venv` and `ui\dist` folders, then run `start.bat` again. |
-| A link won't download | The message says why. If it suggests it, click **Update downloader** and try again. Private or members-only videos can't be downloaded; download them yourself and choose the file. |
-| A scan failed | The message says what went wrong. Click **Scan again**. Details are in `engine.log`. |
+| Anything goes wrong | The message says what happened and what to try. Click **Copy error report** and paste it to whoever is helping you (it never contains your key or folder names). |
+| "Windows protected your PC" when installing | Click **More info**, then **Run anyway** (see Install). |
+| The page says it can't reach KonvixKlips | The black KonvixKlips window was closed. Start it again from the desktop shortcut. |
+| A link won't download | The message says why. Private or members-only videos can't be downloaded; download them yourself and choose the file. In the installed app the downloader updates with each new KonvixKlips version. |
+| A scan stopped because KonvixKlips was closed | Open the session and click **Resume the scan**. Finished steps aren't redone. |
+| "Python was not found" (source code only) | Install Python and tick "Add python.exe to PATH", then run `start.bat` again. |
+| "ffmpeg is missing" (source code only) | See "Run it from the source code". |
+| Something broke after updating the source code | Delete the `engine\.venv` and `ui\dist` folders, then run `start.bat` again. |
 | The page looks old after an update | Press Ctrl+F5 to reload it. |
 | No subtitles on a clip | Nobody talked in it, or the wrong track is labeled Mic/Discord. Try "Subtitles from: Everyone". |
 | Picks don't feel right | Try the slider closer to "Catch everything", or tell Claude so it can tune `engine\konvix\scoring.json`. |
@@ -83,3 +111,18 @@ Your original recordings are never copied, moved or changed.
 
 - Engine tests: `engine\.venv\Scripts\python -m pytest engine\tests`
 - After changing anything in `ui\src`, rebuild the screens with `cd ui` and then `npm run build`, or use `npm run dev` for live reload at `http://localhost:5173` while the engine runs.
+
+## Making a release
+
+You need everything from "Run it from the source code", plus **Inno Setup 6** (free, from
+[jrsoftware.org](https://jrsoftware.org/isdl.php)).
+
+1. Open `engine\konvix\paths.py` and raise `VERSION` (for example `1.0.0` to `1.0.1`). Commit it.
+2. Double-click **`build.bat`**. After a few minutes it prints
+   `Done: installer\Output\KonvixKlips-Setup-<version>.exe`.
+3. Install that file on your own PC once and check it starts.
+4. On GitHub, open the repo, click **Releases → Draft a new release**. Under **Choose a tag** type the version
+   with a `v` in front (`v1.0.1`) and pick **Create new tag**. Give it a title, write a line about what changed,
+   drag the `KonvixKlips-Setup-<version>.exe` file into the box, and click **Publish release**.
+
+Within a day, every installed KonvixKlips shows the update banner.

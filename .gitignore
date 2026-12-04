@@ -24,3 +24,8 @@ settings.json
 
 # Owner's game screenshots and recordings (may show gamertags)
 samples/
+# Installer build output
+engine/build/
+engine/dist/
+installer/Output/
+tools/yt-dlp.exe
