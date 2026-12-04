@@ -23,6 +23,22 @@ export default function SettingsPanel({ settings, setSettings }) {
     setMsg(await api('/settings/test-key', { method: 'POST', body: {} }).catch(e => ({ ok: false, message: e.message })))
   }
 
+  const [importMsg, setImportMsg] = useState(null)
+  async function importFile(e) {
+    const file = e.target.files[0]
+    e.target.value = ''  // picking the same file again still triggers
+    if (!file) return
+    try {
+      const s = await api('/settings/import', { method: 'POST', body: JSON.parse(await file.text()) })
+      setSettings({ ...s, wm_version: Date.now() })  // new watermark image: reload it
+      setTone(s.caption_tone)
+      setImportMsg({ ok: true, message: 'Settings loaded.' })
+    } catch (err) {
+      setImportMsg({ ok: false, message: err instanceof SyntaxError
+        ? "That file isn't a KonvixKlips settings file. Pick the file made by \"Export settings\"." : err.message })
+    }
+  }
+
   async function browse() {
     const { path } = await api('/pick', { method: 'POST', body: { kind: 'folder' } })
     if (path) save({ export_folder: path })
@@ -63,6 +79,17 @@ export default function SettingsPanel({ settings, setSettings }) {
 
       <h3>Watermark</h3>
       <WatermarkSettings settings={settings} setSettings={setSettings} />
+
+      <h3>Share your settings</h3>
+      <p className="note">Saves your subtitle style, caption tone, censor and watermark to a file you can load into
+        another KonvixKlips. Your Gemini key is never included.</p>
+      <div className="row tight">
+        <a className="btn small ghost" href="/api/settings/export" download>Export settings</a>
+        <label className="btn small ghost">Import settings…
+          <input type="file" accept=".json,application/json" hidden onChange={importFile} />
+        </label>
+      </div>
+      {importMsg && <p className={importMsg.ok ? 'ok' : 'error'} role="status">{importMsg.message}</p>}
 
       <a className="link" href="#/setup">Run the setup wizard again</a>
     </aside>

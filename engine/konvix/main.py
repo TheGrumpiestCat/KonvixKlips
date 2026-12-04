@@ -54,6 +54,24 @@ def set_settings(body: dict):
     return settings.public(settings.save(body))
 
 
+@app.get("/api/settings/export")
+def export_settings():
+    """A file with the subtitle style, caption tone, censor and watermark. Never the Gemini key."""
+    return JSONResponse(settings.export_shared(),
+                        headers={"Content-Disposition": 'attachment; filename="KonvixKlips settings.json"'})
+
+
+@app.post("/api/settings/import")
+async def import_settings(request: Request):
+    data = await request.body()
+    try:
+        if len(data) > 8_000_000:
+            raise ValueError("too big")
+        return settings.public(settings.import_shared(json.loads(data)))
+    except ValueError:  # includes bad JSON
+        raise UserError("That file isn't a KonvixKlips settings file. Pick the file made by \"Export settings\".")
+
+
 @app.post("/api/settings/test-key")
 def test_key(body: dict):
     s = settings.load()
@@ -265,9 +283,9 @@ def open_export_folder():
 @app.post("/api/watermark")
 async def upload_watermark(request: Request):
     data = await request.body()
-    if len(data) > 5_000_000:
+    if len(data) > settings.MAX_WATERMARK:
         raise UserError("That image is too big. Use a PNG under 5 MB.")
-    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+    if not data.startswith(settings.PNG):
         raise UserError("The watermark has to be a PNG image (PNG keeps the see-through parts).")
     settings.WATERMARK.write_bytes(data)
     return settings.public(settings.save({"watermark_on": True}))
