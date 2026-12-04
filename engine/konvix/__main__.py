@@ -27,10 +27,11 @@ def main():
     logging.getLogger("asyncio").setLevel(logging.CRITICAL)  # a closed browser tab logs harmless connection resets
     import uvicorn
 
-    from . import db, jobs
+    from . import cleanup, db, jobs
     from .main import app
 
     db.init()
+    cleanup.clean(older_than=cleanup.KEEP_DAYS)
     jobs.start()
     threading.Timer(1.5, webbrowser.open, [URL]).start()
     print(f"KonvixKlips is running at {URL}\nClose this window to quit.")

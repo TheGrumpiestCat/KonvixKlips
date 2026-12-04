@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, download, jobs, judge, media, pipeline, score, settings, subtitles
+from . import cleanup, db, download, jobs, judge, media, pipeline, score, settings, subtitles
 from .jobs import UserError
 from .paths import PORT, UI_DIST
 
@@ -125,7 +125,8 @@ def update_downloader():
 # ---------- sessions ----------
 
 def _session_out(s):
-    s = {**s, "tracks": json.loads(s["tracks"]), "min_score": score.min_score(s["sensitivity"])}
+    s = {**s, "tracks": json.loads(s["tracks"]), "min_score": score.min_score(s["sensitivity"]),
+         "missing": not Path(s["path"]).is_file()}
     s.pop("path")  # full paths stay in the engine
     return s
 
@@ -158,7 +159,37 @@ def create_session(body: dict):
 
 @app.get("/api/sessions")
 def list_sessions():
-    return [_session_out(s) for s in db.q("SELECT * FROM sessions ORDER BY id DESC LIMIT 50")]
+    return [_session_out(s) for s in db.q(
+        "SELECT s.*, "
+        "(SELECT COUNT(*) FROM candidates c WHERE c.session_id=s.id AND c.rank IS NOT NULL "
+        " AND c.score >= 30 - 0.3 * s.sensitivity) AS clip_count, "  # same bar as score.min_score
+        "(SELECT COUNT(*) FROM candidates c WHERE c.session_id=s.id AND c.status='approved') AS approved_count, "
+        "(SELECT COUNT(*) FROM candidates c WHERE c.session_id=s.id AND c.export_path IS NOT NULL) AS exported_count "
+        "FROM sessions s ORDER BY s.id DESC")]
+
+
+@app.post("/api/sessions/{sid}/relink")
+def relink(sid: int, body: dict):
+    """The recording was moved: point the session at its new place. Must be the same recording (same length)."""
+    s = _get_session(sid)
+    info = media.probe(body.get("path", ""))
+    if abs(info["duration"] - s["duration"]) > 2:
+        raise UserError(f"'{info['name']}' is {info['duration'] / 60:.0f} minutes long, but this session's recording "
+                        f"was {s['duration'] / 60:.0f} minutes. Pick the same recording.")
+    db.x("UPDATE sessions SET path=?, name=? WHERE id=?", info["path"], info["name"], sid)
+    return _session_out(_get_session(sid))
+
+
+# ---------- temporary files ----------
+
+@app.get("/api/cleanup")
+def cleanup_size():
+    return {"bytes": cleanup.size()}
+
+
+@app.post("/api/cleanup")
+def cleanup_now():
+    return {"freed": cleanup.clean(), "bytes": cleanup.size()}
 
 
 def speech_note(s):

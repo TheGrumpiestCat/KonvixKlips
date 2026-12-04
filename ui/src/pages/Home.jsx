@@ -197,17 +197,39 @@ const STATUS = { queued: 'Waiting', running: 'Scanning…', done: 'Ready', faile
 
 function Sessions() {
   const [list, setList] = useState([])
-  useEffect(() => { api('/sessions').then(setList, () => {}) }, [])
+  const [temp, setTemp] = useState(null)
+  const [cleaning, setCleaning] = useState(false)
+  useEffect(() => {
+    api('/sessions').then(setList, () => {})
+    api('/cleanup').then(r => setTemp(r.bytes), () => {})
+  }, [])
+
+  async function clean() {
+    setCleaning(true)
+    try { setTemp((await api('/cleanup', { method: 'POST' })).bytes) } catch { /* the size just stays */ }
+    setCleaning(false)
+  }
+
   if (!list.length) return null
   return (
     <section className="panel">
-      <h2>Your sessions</h2>
+      <h2>Library</h2>
       <ul className="sessions">
         {list.map(s => <li key={s.id}><a href={'#/review/' + s.id}>
           <b>{s.name}</b><span>{s.game}</span><span>{s.created.slice(0, 10)}</span>
+          <span className="muted">{s.clip_count} clips · {s.approved_count} approved · {s.exported_count} exported</span>
+          {s.missing && <span className="status failed" title="The recording was moved, renamed or deleted">Recording missing</span>}
           <span className={'status ' + s.status}>{STATUS[s.status] || s.status}</span>
         </a></li>)}
       </ul>
+      {temp !== null && <div className="row">
+        <button className="btn ghost small" onClick={clean} disabled={cleaning || temp < 1e6}>
+          {cleaning ? 'Cleaning up…' : temp < 1e6 ? 'Temporary files: nothing to clean up' : `Clean up now (frees ${gb(temp)})`}</button>
+        <span className="note">Deletes extracted audio and preview videos. They're made again when needed. Your
+          recordings and exported clips are never touched. Files older than 14 days are cleaned up automatically.</span>
+      </div>}
     </section>
   )
 }
+
+const gb = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`

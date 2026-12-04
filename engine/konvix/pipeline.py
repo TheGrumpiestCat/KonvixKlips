@@ -1,5 +1,6 @@
 """The scan, start to finish: probe -> Pass 1 audio scan -> Pass 2a transcribe -> Pass 2c judge -> score/merge/trim."""
 import json
+from pathlib import Path
 
 import numpy as np
 
@@ -15,6 +16,12 @@ TOP = 10
 SPEAKERS = {"everyone": VOICE, "mic": ("mic",), "discord": ("discord",)}  # subtitle speaker choice -> track labels
 
 
+def need_original(s):
+    if not Path(s["path"]).is_file():
+        raise UserError(f"The recording '{Path(s['path']).name}' isn't where it was (moved, renamed or deleted). "
+                        "Click \"Find the recording\" at the top of this page to point to it again.")
+
+
 def load_session(sid):
     """The session row with only the tracks in use."""
     s = db.one("SELECT * FROM sessions WHERE id=?", sid)
@@ -24,6 +31,7 @@ def load_session(sid):
 
 def run_scan(job):
     s = load_session(job.sid)
+    need_original(s)
     if not s["tracks"]:
         raise UserError("No audio tracks are selected, so there's nothing to listen to. "
                         "Start a new session and label at least one track.")
@@ -74,8 +82,13 @@ def _words(s, start, end, labels=VOICE):
 def clip_words(s, c):
     """Words for a clip's subtitles: the whole preview range, from the speaker chosen on the card.
     Older sessions transcribed a shorter window, so this may transcribe now (a few seconds)."""
-    media.extract_audio(_NoJob(s["id"]), s["path"], [t["index"] for t in s["tracks"]], s["duration"])  # no-op if cached
-    return _words(s, *preview_range(s, c["peak"]), SPEAKERS.get(c["speaker"] or "everyone", VOICE))
+    args = (s, *preview_range(s, c["peak"]), SPEAKERS.get(c["speaker"] or "everyone", VOICE))
+    try:
+        return _words(*args)  # cached transcripts don't need the audio files
+    except FileNotFoundError:  # the temp audio was cleaned up: extract it again
+        need_original(s)
+        media.extract_audio(_NoJob(s["id"]), s["path"], [t["index"] for t in s["tracks"]], s["duration"])
+        return _words(*args)
 
 
 class _NoJob:
@@ -183,5 +196,6 @@ def preview_range(s, peak):
 def ensure_preview(s, clip_id, peak):
     out = media.preview_path(clip_id)
     if not out.exists():
+        need_original(s)
         media.make_preview(s["path"], [t["index"] for t in s["tracks"]], *preview_range(s, peak), out)
     return out

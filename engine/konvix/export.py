@@ -17,6 +17,7 @@ WM_MARGIN = 40
 
 def run_export(job, watermark):
     s = pipeline.load_session(job.sid)
+    pipeline.need_original(s)
     clips = db.q("SELECT * FROM candidates WHERE session_id=? AND status='approved' AND merged_into IS NULL "
                  "ORDER BY rank", job.sid)
     if not clips:

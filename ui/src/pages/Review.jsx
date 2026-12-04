@@ -39,6 +39,13 @@ export default function Review({ id, settings, setSettings }) {
       setS(await api(`/sessions/${id}`))
     } catch (e) { setError(e.message) }
   }
+  async function relink() {
+    setError('')
+    try {
+      const { path } = await api('/pick', { method: 'POST', body: { kind: 'file' } })
+      if (path) setS(await api(`/sessions/${id}/relink`, { method: 'POST', body: { path } }))
+    } catch (e) { setError(e.message) }
+  }
   const rerun = kind => { setClips(null); start('rerun', { kind }) }
   const exportNow = () => start('export', { watermark })
 
@@ -55,6 +62,11 @@ export default function Review({ id, settings, setSettings }) {
         <a className="link" href="#">← New session</a>
         <h1>{s.name}</h1>
         <p className="muted">{s.game} · {fmt(s.duration)} long</p>
+        {s.missing && <div className="errorbox" role="alert">
+          <p>The recording isn't where it was. It may have been moved, renamed or deleted. Clips you've already
+            watched still play, but new previews, scanning and exporting need the recording.</p>
+          <button className="btn" onClick={relink}>Find the recording…</button>
+        </div>}
 
         {active && <div className="progress-wrap">
           <p><b>{s.phase}</b> {Math.round(s.progress * 100)}%</p>
@@ -100,7 +112,7 @@ export default function Review({ id, settings, setSettings }) {
               onChange={e => setWatermark(e.target.checked)} />
             Watermark{!settings.has_watermark && ' (upload one in Settings)'}
           </label>
-          <button className="btn" disabled={!approved || active} onClick={exportNow}>
+          <button className="btn" disabled={!approved || active || s.missing} onClick={exportNow}>
             Export {approved} approved clip{approved === 1 ? '' : 's'}</button>
           <button className="btn ghost small" onClick={() => api('/open-export-folder', { method: 'POST' })}>Open export folder</button>
         </div>
