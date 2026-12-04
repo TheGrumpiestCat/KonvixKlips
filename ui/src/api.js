@@ -1,14 +1,21 @@
 // Talks to the engine. Errors come back as plain-English messages.
 export async function api(path, { method = 'GET', body } = {}) {
-  const r = await fetch('/api' + path, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body && JSON.stringify(body),
-  })
+  let r
+  try {
+    r = await fetch('/api' + path, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body && JSON.stringify(body),
+    })
+  } catch (e) {
+    throw Object.assign(new Error("Can't reach KonvixKlips. Is the black KonvixKlips window still open? If not, start it again."),
+      { report: `KonvixKlips\nStep: ${method} ${path}\nError: engine not reachable (${e.message})` })
+  }
   const data = await r.json().catch(() => ({}))
   if (!r.ok) {
     const d = data.detail
-    throw new Error(typeof d === 'string' ? d : `The engine said no (error ${r.status}).`)
+    throw Object.assign(new Error(typeof d === 'string' ? d : `The engine said no (error ${r.status}).`),
+      { report: data.report || `KonvixKlips\nStep: ${method} ${path}\nError: HTTP ${r.status}` })
   }
   return data
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, fmt } from '../api.js'
+import ErrorMsg, { CopyReport } from '../components/ErrorMsg.jsx'
 import SettingsPanel from '../components/SettingsPanel.jsx'
 
 const GAMES = ['Fortnite', 'Warzone', 'Apex', 'Rainbow Six Siege', 'Other']
@@ -37,7 +38,7 @@ function NewSession() {
     try {
       const { path } = await api('/pick', { method: 'POST', body: { kind: 'file' } })
       if (path) await load(path)
-    } catch (e) { setError(e.message) }
+    } catch (e) { setError(e) }
   }
 
   async function load(path) {
@@ -46,7 +47,7 @@ function NewSession() {
       const i = await api('/probe', { method: 'POST', body: { path } })
       setInfo(i)
       setLabels(Object.fromEntries(i.tracks.map(t => [t.index, i.tracks.length === 1 ? 'mixed' : guessLabel(t)])))
-    } catch (e) { setError(e.message) }
+    } catch (e) { setError(e) }
     setBusy(false)
   }
 
@@ -55,7 +56,7 @@ function NewSession() {
     try {
       const { id } = await api('/sessions', { method: 'POST', body: { path: info.path, game, labels, sensitivity: sens } })
       location.hash = '#/review/' + id
-    } catch (e) { setError(e.message); setBusy(false) }
+    } catch (e) { setError(e); setBusy(false) }
   }
 
   const used = Object.values(labels).filter(l => l !== 'none').length
@@ -108,7 +109,7 @@ function NewSession() {
         <p className="muted">Scanning runs in the background. You can close this tab and come back later.</p>
       </>}
 
-      {error && <p className="error" role="alert">{error}</p>}
+      <ErrorMsg error={error} step="Starting a new session" />
       <div className="row">
         {step > 1 && <button className="btn ghost" onClick={() => setStep(step - 1)} disabled={busy}>Back</button>}
         {step < 4
@@ -141,13 +142,13 @@ function LinkDownload({ onDone, disabled }) {
 
   async function go() {
     setMsg('')
-    try { setD(await api('/download', { method: 'POST', body: { url } })) } catch (e) { setMsg(e.message) }
+    try { setD(await api('/download', { method: 'POST', body: { url } })) } catch (e) { setMsg(e) }
   }
 
   async function update() {
     setUpdating(true); setMsg('')
     try { const r = await api('/download/update', { method: 'POST' }); setMsg(`Downloader updated (${r.version}). Try again.`) }
-    catch (e) { setMsg(e.message) }
+    catch (e) { setMsg(e) }
     setUpdating(false)
   }
 
@@ -180,16 +181,9 @@ function LinkDownload({ onDone, disabled }) {
           <CopyReport text={d.report} />
         </div>
       </div>}
-      {msg && <p className="note" role="status">{msg}</p>}
+      {typeof msg === 'string' ? msg && <p className="note" role="status">{msg}</p> : <ErrorMsg error={msg} step="Downloading a link" />}
     </div>
   )
-}
-
-export function CopyReport({ text }) {
-  const [copied, setCopied] = useState(false)
-  if (!text) return null
-  return <button className="btn small ghost" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
-    {copied ? 'Copied' : 'Copy error report'}</button>
 }
 
 const STATUS = { queued: 'Waiting', running: 'Scanning…', done: 'Ready', failed: 'Failed', cancelled: 'Cancelled',

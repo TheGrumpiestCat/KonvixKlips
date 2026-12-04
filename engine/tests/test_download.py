@@ -1,4 +1,4 @@
-from konvix import download
+from konvix import download, jobs
 
 
 def test_only_youtube_and_twitch_links():
@@ -19,10 +19,17 @@ def test_errors_are_explained():
 
 
 def test_report_hides_folders():
-    r = download.report("Downloading a link", r"ERROR: could not write C:\Users\someone\Videos\clip.mkv")
+    r = jobs.report("Downloading a link", r"ERROR: could not write C:\Users\someone\Videos\clip.mkv")
     assert "clip.mkv" in r and "someone" not in r and "KonvixKlips" in r
 
 
 def test_url_goes_after_double_dash():
     a = download.args_for("https://youtu.be/abc", "out")
     assert a[-2:] == ["--", "https://youtu.be/abc"]
+
+
+def test_report_hides_key_and_folders(monkeypatch):
+    monkeypatch.setattr(jobs.settings, "load", lambda: {"gemini_key": "AQ.secret123"})
+    r = jobs.report("Asking Gemini", r"key=AQ.secret123 in C:/Users/someone/AppData/x.db and D:\Games\rec.mkv")
+    assert "secret123" not in r and "someone" not in r and "Games" not in r
+    assert "x.db" in r and "rec.mkv" in r and r.startswith("KonvixKlips ")

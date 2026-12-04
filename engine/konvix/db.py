@@ -46,6 +46,7 @@ def x(sql, *args):
 
 ADDED_COLUMNS = [  # columns added after Stage 1; older databases get them on start
     ("sessions", "job TEXT"),
+    ("sessions", "error_report TEXT"),
     ("candidates", "speaker TEXT DEFAULT 'everyone'"),
     ("candidates", "export_path TEXT"),
     ("candidates", "events TEXT"),  # pass 2b on-screen events (JSON list), NULL = not read yet

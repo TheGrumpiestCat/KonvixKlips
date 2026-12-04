@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ErrorMsg from './ErrorMsg.jsx'
 import { api, fmt } from '../api.js'
 import Captions from './Captions.jsx'
 import TrimBar from './TrimBar.jsx'
@@ -25,12 +26,12 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
 
   useEffect(() => {
     setCaptions(null)
-    api(`/clips/${clip.id}/subtitles`).then(r => setCaptions(r.captions), e => setError(e.message))
+    api(`/clips/${clip.id}/subtitles`).then(r => setCaptions(r.captions), e => setError(e))
   }, [clip.id, clip.speaker])
 
   async function save(patch) {
     setError('')
-    try { onChange(await api(`/clips/${clip.id}`, { method: 'PATCH', body: patch })) } catch (e) { setError(e.message) }
+    try { onChange(await api(`/clips/${clip.id}`, { method: 'PATCH', body: patch })) } catch (e) { setError(e) }
   }
 
   function seek(t) {
@@ -122,7 +123,7 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
         </div>
       </div>}
 
-      {error && <p className="error" role="alert">{error}</p>}
+      <ErrorMsg error={error} step="Editing a clip" />
       <div className="row">
         <button className={'btn' + (clip.status === 'approved' ? '' : ' ghost')} aria-pressed={clip.status === 'approved'}
           onClick={() => save({ status: clip.status === 'approved' ? 'new' : 'approved' })}>

@@ -1,6 +1,7 @@
 """The local web server. Listens on 127.0.0.1 only and serves both the API and the built UI."""
 import asyncio
 import json
+import logging
 import os
 import threading
 from pathlib import Path
@@ -13,6 +14,7 @@ from . import cleanup, db, download, jobs, judge, media, pipeline, score, settin
 from .jobs import UserError
 from .paths import PORT, UI_DIST
 
+log = logging.getLogger("konvix")
 app = FastAPI(title="KonvixKlips")
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}", "127.0.0.1:5173", "localhost:5173"}  # 5173 = UI dev server
 
@@ -31,8 +33,16 @@ async def only_this_app(request: Request, call_next):
 
 
 @app.exception_handler(UserError)
-async def user_error(_, e):
-    return JSONResponse({"detail": str(e)}, status_code=400)
+async def user_error(request, e):
+    return JSONResponse({"detail": str(e), "report": jobs.report(request.url.path, str(e))}, status_code=400)
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request, e):
+    log.exception("Request %s failed", request.url.path)
+    return JSONResponse({"detail": "Something went wrong. Try again. If it keeps happening, click \"Copy error "
+                                   "report\" and paste it to whoever is helping you.",
+                         "report": jobs.report(request.url.path, jobs.technical(e))}, status_code=500)
 
 
 # ---------- settings ----------

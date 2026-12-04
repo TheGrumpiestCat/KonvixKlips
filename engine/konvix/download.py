@@ -11,8 +11,9 @@ import urllib.parse
 from pathlib import Path
 
 from . import settings
+from .jobs import report
 from .media import NO_WINDOW
-from .paths import ROOT, TEMP, VERSION
+from .paths import ROOT, TEMP
 
 log = logging.getLogger("konvix")
 HOSTS = ("youtube.com", "youtu.be", "twitch.tv")
@@ -64,12 +65,6 @@ def explain(error_text):
             return msg, update
     return ("The download failed. Try again; if it keeps failing, click \"Update downloader\", or download the video "
             "yourself and choose the file instead."), True
-
-
-def report(step, technical):
-    """For the "Copy error report" button: no key, and file paths cut down to the file name."""
-    technical = re.sub(r"[A-Za-z]:\\[^\s'\"]*\\([^\\\s'\"]+)", r"\1", technical)
-    return f"KonvixKlips {VERSION}\nStep: {step}\nError: {technical.strip()[:1000]}"
 
 
 def status():

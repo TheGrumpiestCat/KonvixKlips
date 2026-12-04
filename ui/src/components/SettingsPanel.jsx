@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api.js'
+import ErrorMsg from './ErrorMsg.jsx'
 import SubtitleStyle from './SubtitleStyle.jsx'
 import WatermarkSettings from './WatermarkSettings.jsx'
 
@@ -14,13 +15,13 @@ export default function SettingsPanel({ settings, setSettings }) {
     try {
       const s = await api('/settings', { method: 'POST', body: changes })
       setSettings(old => ({ ...s, wm_version: old.wm_version }))
-    } catch (e) { setMsg({ ok: false, message: e.message }) }
+    } catch (e) { setMsg({ ok: false, message: e }) }
   }
 
   async function testKey() {
     setMsg({ ok: true, message: 'Testing…' })
     if (key.trim()) { await save({ gemini_key: key.trim() }); setKey('') }
-    setMsg(await api('/settings/test-key', { method: 'POST', body: {} }).catch(e => ({ ok: false, message: e.message })))
+    setMsg(await api('/settings/test-key', { method: 'POST', body: {} }).catch(e => ({ ok: false, message: e })))
   }
 
   const [importMsg, setImportMsg] = useState(null)
@@ -35,7 +36,7 @@ export default function SettingsPanel({ settings, setSettings }) {
       setImportMsg({ ok: true, message: 'Settings loaded.' })
     } catch (err) {
       setImportMsg({ ok: false, message: err instanceof SyntaxError
-        ? "That file isn't a KonvixKlips settings file. Pick the file made by \"Export settings\"." : err.message })
+        ? "That file isn't a KonvixKlips settings file. Pick the file made by \"Export settings\"." : err })
     }
   }
 
@@ -52,7 +53,7 @@ export default function SettingsPanel({ settings, setSettings }) {
           placeholder={settings.has_key ? 'Paste a new key to replace it' : 'Paste your key here'} autoComplete="off" />
       </label>
       <button className="btn small" onClick={testKey}>{key.trim() ? 'Save and test' : 'Test key'}</button>
-      {msg && <p className={msg.ok ? 'ok' : 'error'} role="status">{msg.message}</p>}
+      {msg && (msg.ok ? <p className="ok" role="status">{msg.message}</p> : <ErrorMsg error={msg.message} step="Testing the Gemini key" />)}
 
       <label className="field">Gemini model
         <input value={model} onChange={e => setModel(e.target.value)} onBlur={() => model.trim() && save({ gemini_model: model.trim() })} />
@@ -89,7 +90,7 @@ export default function SettingsPanel({ settings, setSettings }) {
           <input type="file" accept=".json,application/json" hidden onChange={importFile} />
         </label>
       </div>
-      {importMsg && <p className={importMsg.ok ? 'ok' : 'error'} role="status">{importMsg.message}</p>}
+      {importMsg && (importMsg.ok ? <p className="ok" role="status">{importMsg.message}</p> : <ErrorMsg error={importMsg.message} step="Importing settings" />)}
 
       <a className="link" href="#/setup">Run the setup wizard again</a>
     </aside>

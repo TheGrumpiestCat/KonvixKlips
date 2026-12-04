@@ -49,13 +49,16 @@ def run_scan(job):
     gjump = np.maximum.reduce([audio.jumps(loud[i][:n]) for i in game_ids]) if game_ids else np.zeros(n)
     peaks = audio.detect(voice, gjump, T, max_count=max(20, int(40 * s["duration"] / 3600)))
 
-    for old in db.q("SELECT id FROM candidates WHERE session_id=?", job.sid):
+    seen = {}  # screen events already read for a window (a resumed or repeated scan finds the same windows)
+    for old in db.q("SELECT id, win_start, win_end, events FROM candidates WHERE session_id=?", job.sid):
         media.preview_path(old["id"]).unlink(missing_ok=True)
+        seen[(old["win_start"], old["win_end"])] = old["events"]
     db.x("DELETE FROM candidates WHERE session_id=?", job.sid)
     for p, _ in peaks:
         # The window matches the preview, so subtitles exist wherever the trim handles can go.
-        db.x("INSERT INTO candidates(session_id, peak, win_start, win_end, signals) VALUES (?,?,?,?,?)",
-             job.sid, p, *preview_range(s, p), json.dumps(audio.signals(voice, gjump, T, p)))
+        win = preview_range(s, p)
+        db.x("INSERT INTO candidates(session_id, peak, win_start, win_end, signals, events) VALUES (?,?,?,?,?,?)",
+             job.sid, p, *win, json.dumps(audio.signals(voice, gjump, T, p)), seen.get(win))
 
     job.phase("Writing down what was said (first scan also downloads the speech model)", 0.35, 0.75)
     cands = db.q("SELECT * FROM candidates WHERE session_id=?", job.sid)

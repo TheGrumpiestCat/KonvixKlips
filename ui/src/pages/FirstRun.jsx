@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorMsg from '../components/ErrorMsg.jsx'
 import { api } from '../api.js'
 import WatermarkSettings from '../components/WatermarkSettings.jsx'
 
@@ -19,7 +20,7 @@ export default function FirstRun({ settings, setSettings, onDone }) {
     try {
       await api('/settings', { method: 'POST', body: { gemini_key: key.trim() } })
       setTest(await api('/settings/test-key', { method: 'POST', body: {} }))
-    } catch (e) { setTest({ ok: false, message: e.message }) }
+    } catch (e) { setTest({ ok: false, message: e }) }
     setBusy(false)
   }
 
@@ -54,7 +55,7 @@ export default function FirstRun({ settings, setSettings, onDone }) {
         <input type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="Paste your key here" autoComplete="off" />
       </label>
       <button className="btn" disabled={!key.trim() || busy} onClick={saveAndTest}>{busy ? 'Testing…' : 'Save and test'}</button>
-      {test && <p className={test.ok ? 'ok' : 'error'} role="status">{test.message}</p>}
+      {test && (test.ok ? <p className="ok" role="status">{test.message}</p> : <ErrorMsg error={test.message} step="Testing the Gemini key" />)}
       <p className="note">The key is saved only on this PC, in your app data folder.</p>
     </>,
     <>

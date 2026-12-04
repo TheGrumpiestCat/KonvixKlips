@@ -2,12 +2,30 @@
 browser tab never stops a scan, and reopening the page picks the progress back up."""
 import logging
 import queue
+import re
 import threading
 import time
+import traceback
 
-from . import db
+from . import db, settings
+from .paths import VERSION
 
 log = logging.getLogger("konvix")
+
+
+def report(step, technical):
+    """Text for the "Copy error report" button: app version, step and the technical error. Never the Gemini
+    key, and folders are cut down to the file name."""
+    technical = re.sub(r"[A-Za-z]:[\\/][^\s'\"]*[\\/]([^\\/\s'\"]+)", r"\1", str(technical))
+    key = settings.load()["gemini_key"]
+    if key:
+        technical = technical.replace(key, "[key removed]")
+    return f"KonvixKlips {VERSION}\nStep: {step}\nError: {technical.strip()[:1500]}"
+
+
+def technical(e):
+    """The exception and the last few lines of where it happened, for an error report."""
+    return "".join(traceback.format_exception(e)[-4:])
 
 
 class UserError(Exception):
@@ -81,14 +99,15 @@ def _worker():
             db.x("UPDATE sessions SET status='cancelled', phase='Cancelled' WHERE id=?", sid)
             continue
         except UserError as e:
-            db.x("UPDATE sessions SET status='failed', error=? WHERE id=?", str(e), sid)
+            db.x("UPDATE sessions SET status='failed', error=?, error_report=? WHERE id=?", str(e),
+                 report(job.name or kind, str(e)), sid)
             result = f"{what} failed. Click to see why."
         except Exception as e:
             log.exception("%s %s failed during %s", kind, sid, job.name)
-            db.x("UPDATE sessions SET status='failed', error=? WHERE id=?",
-                 f"Something went wrong while {job.name.lower() or 'starting'}. "
-                 f"Try again; if it keeps happening, copy this message to Claude. ({type(e).__name__}: {e})",
-                 sid)
+            db.x("UPDATE sessions SET status='failed', error=?, error_report=? WHERE id=?",
+                 f"Something went wrong while {job.name.lower() or 'starting'}. Try again. If it keeps happening, "
+                 "click \"Copy error report\" and paste it to whoever is helping you.",
+                 report(job.name or kind, technical(e)), sid)
             result = f"{what} failed. Click to see why."
         name = (db.one("SELECT name FROM sessions WHERE id=?", sid) or {}).get("name", "")
         notify.toast(f"KonvixKlips: {name}", result,

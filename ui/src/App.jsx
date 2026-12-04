@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
+import ErrorMsg from './components/ErrorMsg.jsx'
 import FirstRun from './pages/FirstRun.jsx'
 import Home from './pages/Home.jsx'
 import Review from './pages/Review.jsx'
@@ -15,10 +16,10 @@ export default function App() {
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
   }, [])
-  useEffect(() => { api('/settings').then(setSettings, e => setError(e.message)) }, [])
+  useEffect(() => { api('/settings').then(setSettings, setError) }, [])
 
   let page
-  if (error) page = <p className="error">Can't reach the engine: {error}. Is the KonvixKlips window still open?</p>
+  if (error) page = <ErrorMsg error={error} step="Starting the app" />
   else if (!settings) page = <p className="muted">Loading…</p>
   else if (route === '#/setup' || !settings.first_run_done)
     page = <FirstRun settings={settings} setSettings={setSettings}

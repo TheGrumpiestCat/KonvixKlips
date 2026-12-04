@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, fmt } from '../api.js'
 import ClipCard from '../components/ClipCard.jsx'
+import ErrorMsg, { CopyReport } from '../components/ErrorMsg.jsx'
 import SubtitleStyle from '../components/SubtitleStyle.jsx'
 
 const ACTIVE = ['queued', 'running']
@@ -13,9 +14,9 @@ export default function Review({ id, settings, setSettings }) {
   const [error, setError] = useState('')
 
   const loadClips = useCallback(all =>
-    api(`/sessions/${id}/clips?show_all=${all}`).then(setClips, e => setError(e.message)), [id])
+    api(`/sessions/${id}/clips?show_all=${all}`).then(setClips, e => setError(e)), [id])
 
-  useEffect(() => { api(`/sessions/${id}`).then(setS, e => setError(e.message)) }, [id])
+  useEffect(() => { api(`/sessions/${id}`).then(setS, e => setError(e)) }, [id])
 
   // Live progress while scanning or exporting. Closing the tab doesn't stop it; reopening reconnects here.
   const active = s && ACTIVE.includes(s.status)
@@ -37,19 +38,19 @@ export default function Review({ id, settings, setSettings }) {
     try {
       await api(`/sessions/${id}/${path}`, { method: 'POST', body })
       setS(await api(`/sessions/${id}`))
-    } catch (e) { setError(e.message) }
+    } catch (e) { setError(e) }
   }
   async function relink() {
     setError('')
     try {
       const { path } = await api('/pick', { method: 'POST', body: { kind: 'file' } })
       if (path) setS(await api(`/sessions/${id}/relink`, { method: 'POST', body: { path } }))
-    } catch (e) { setError(e.message) }
+    } catch (e) { setError(e) }
   }
   const rerun = kind => { setClips(null); start('rerun', { kind }) }
   const exportNow = () => start('export', { watermark })
 
-  if (!s) return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>
+  if (!s) return error ? <ErrorMsg error={error} step="Opening a session" /> : <p className="muted">Loading…</p>
   const exporting = s.job === 'export'
   const approved = clips ? clips.clips.filter(c => c.status === 'approved').length : 0
   const labels = s.tracks.map(t => t.label)
@@ -79,6 +80,7 @@ export default function Review({ id, settings, setSettings }) {
 
         {s.status === 'failed' && <div className="errorbox" role="alert">
           <p>{s.error}</p>
+          <CopyReport text={s.error_report} />
           {exporting
             ? <button className="btn" onClick={exportNow}>Try the export again</button>
             : <button className="btn" onClick={() => rerun('scan')}>Scan again</button>}
@@ -88,8 +90,8 @@ export default function Review({ id, settings, setSettings }) {
             ? <><p>The export stopped before it finished. Clips already exported are saved.</p>
               <button className="btn" onClick={exportNow}>Export again</button></>
             : <><p>{s.status === 'cancelled' ? 'This scan was cancelled.' : 'This scan stopped because KonvixKlips was closed.'} Anything
-              already done (audio, transcripts) is saved, so scanning again is quicker.</p>
-              <button className="btn" onClick={() => rerun('scan')}>Scan again</button></>}
+              already done (audio, transcripts, kills found on screen) is saved and won't be redone.</p>
+              <button className="btn" onClick={() => rerun('scan')}>{s.status === 'interrupted' ? 'Resume the scan' : 'Scan again'}</button></>}
         </div>}
       </section>
 
@@ -101,7 +103,7 @@ export default function Review({ id, settings, setSettings }) {
       </div>}
       {showClips && s.speech_note && <div className="banner" role="status"><p>{s.speech_note}</p></div>}
 
-      {error && <p className="error" role="alert">{error}</p>}
+      <ErrorMsg error={error} step="Reviewing clips" />
 
       {showClips && <>
         <div className="toolbar panel">

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorMsg from './ErrorMsg.jsx'
 import { api } from '../api.js'
 
 const CORNERS = [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']]
@@ -9,7 +10,7 @@ export default function WatermarkSettings({ settings, setSettings }) {
   const keep = s => setSettings(old => ({ ...s, wm_version: old.wm_version }))
   const save = changes => {
     setSettings({ ...settings, ...changes })
-    api('/settings', { method: 'POST', body: changes }).then(keep, e => setError(e.message))
+    api('/settings', { method: 'POST', body: changes }).then(keep, e => setError(e))
   }
 
   async function upload(e) {
@@ -19,7 +20,7 @@ export default function WatermarkSettings({ settings, setSettings }) {
     setError('')
     const r = await fetch('/api/watermark', { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: file })
     const d = await r.json().catch(() => ({}))
-    if (!r.ok) return setError(d.detail || 'Upload failed.')
+    if (!r.ok) return setError(Object.assign(new Error(d.detail || 'Upload failed.'), { report: d.report }))
     setSettings({ ...d, wm_version: Date.now() })
   }
 
@@ -34,7 +35,7 @@ export default function WatermarkSettings({ settings, setSettings }) {
         {settings.has_watermark ? 'Replace image…' : 'Upload a PNG…'}
         <input type="file" accept="image/png" onChange={upload} />
       </label>
-      {error && <p className="error" role="alert">{error}</p>}
+      <ErrorMsg error={error} step="Uploading a watermark" />
       {settings.has_watermark && <>
         <label className="check">
           <input type="checkbox" checked={settings.watermark_on} onChange={e => save({ watermark_on: e.target.checked })} />
