@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import cleanup, db, download, jobs, judge, media, pipeline, score, settings, subtitles
+from . import cleanup, db, download, jobs, judge, media, pipeline, score, settings, subtitles, update
 from .jobs import UserError
 from .paths import PORT, UI_DIST
 
@@ -46,6 +46,12 @@ async def unexpected_error(request, e):
 
 
 # ---------- settings ----------
+
+@app.get("/api/update")
+def update_status():
+    """A newer version on GitHub, if there is one: {version, url}, else {}."""
+    return update.status()
+
 
 @app.get("/api/ping")
 def ping():

@@ -10,6 +10,7 @@ export default function App() {
   const [route, setRoute] = useState(location.hash)
   const [settings, setSettings] = useState(null)
   const [error, setError] = useState('')
+  const [update, setUpdate] = useState({})
 
   useEffect(() => {
     const onHash = () => setRoute(location.hash)
@@ -17,6 +18,12 @@ export default function App() {
     return () => removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => { api('/settings').then(setSettings, setError) }, [])
+  useEffect(() => {  // the engine checks GitHub in the background at start-up; ask again once it has had time
+    const ask = () => api('/update').then(setUpdate, () => {})
+    ask()
+    const t = setTimeout(ask, 20000)
+    return () => clearTimeout(t)
+  }, [])
 
   let page
   if (error) page = <ErrorMsg error={error} step="Starting the app" />
@@ -33,6 +40,12 @@ export default function App() {
       <header className="top">
         <a href="#" className="logo">Konvix<span>Klips</span></a>
       </header>
+      {update.version && !update.hidden && <div className="banner update" role="status">
+        <p>KonvixKlips {update.version} is out. Download the new installer and run it; your clips, sessions and
+          settings are kept.</p>
+        <a className="btn small" href={update.url} target="_blank" rel="noreferrer">Download {update.version}</a>
+        <button className="btn small ghost" onClick={() => setUpdate({ ...update, hidden: true })}>Not now</button>
+      </div>}
       <main>{page}</main>
     </>
   )
