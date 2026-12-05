@@ -4,8 +4,8 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**Stage 4 in progress** (started 2026-12-04). Stages 1-3 are confirmed. Owner: small Stage 2 refinements can come later.
-Built: Library, settings transfer, error reports, resume, update check, installer. Left: first GitHub push and release (owner's OK needed).
+**Stage 4 built and released** (v1.0.0 on GitHub, 2026-12-04), waiting for the owner to confirm it. Stages 1-3 are confirmed. Owner: small Stage 2 refinements can come later.
+Built: Library, settings transfer, error reports, resume, update check, installer. Pushed to github.com/TheGrumpiestCat/KonvixKlips; release v1.0.0 has the installer.
 
 ## The owner
 
@@ -130,5 +130,4 @@ ui/src/                   React: pages/FirstRun, Home (new session + sessions li
 
 - Stage 2 leftovers: clicking a word to fix it (optional per spec).
 - Stage 3: presets for Fortnite, Warzone and Apex (need samples; owner only plays Siege).
-- Stage 4: first push to GitHub and the first release (v1.0.0).
 - An app icon (the installer and shortcut use Windows' default icon).
