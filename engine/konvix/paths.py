@@ -26,4 +26,4 @@ _ytdlp = ROOT / "tools" / "yt-dlp.exe"
 YTDLP = [str(_ytdlp)] if _ytdlp.exists() else [sys.executable, "--yt-dlp"] if FROZEN else [sys.executable, "-m", "yt_dlp"]
 FFPROBE = str(_bundled / "ffprobe.exe") if (_bundled / "ffprobe.exe").exists() else (shutil.which("ffprobe") or "ffprobe")
 
-VERSION = "1.0.0"  # raise for each release (README "Making a release")
+VERSION = "1.0.1"  # raise for each release (README "Making a release")

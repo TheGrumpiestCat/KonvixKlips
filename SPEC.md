@@ -38,7 +38,7 @@ A Python engine does all the heavy work on the user's PC, and a browser UI talks
 | Storage | SQLite file in the user's app data folder | Library, sessions, clips, settings. Points to original recordings. |
 | Background jobs | One worker process, progress sent to the UI by server-sent events | Scans must survive the browser tab being closed. |
 | Installer | PyInstaller for the engine, Inno Setup for the Windows installer | Both free. Adds a desktop shortcut that starts the engine and opens the browser. |
-| Updates | GitHub Releases on a public repo | The engine checks for a newer version and offers a download. Never updates silently. |
+| Updates | GitHub Releases on a public repo | The engine checks for a newer version, downloads it and installs it at the next start (owner's choice, Dec 2026). |
 
 General architecture rules:
 
@@ -184,7 +184,7 @@ Installing is the last stage, but design the engine from day one so it can be pa
 
 - **Installer.** A Windows installer (Inno Setup, free) that installs the packaged engine and ffmpeg, adds a desktop shortcut and Start menu entry, and offers to launch when done. The installer is not code-signed, so Windows SmartScreen will show a blue warning. The user accepts this: click "More info", then "Run anyway". Put those instructions in the README.
 - **Launching.** The shortcut starts the engine in the background and opens the default browser at the engine's local address. Starting a second copy should just open the browser to the running one. Add a tray icon or a clear way to quit the engine.
-- **Updates.** The engine checks the public GitHub repo's latest release at startup, at most once a day. If a newer version exists, show a banner with a button that opens the download for the new installer. Never download or run anything without the user clicking. The repo is public, so no secrets, keys or personal data may ever be committed.
+- **Updates.** The engine checks the public GitHub repo's latest release at startup, at most once a day. If a newer version exists, the installed app downloads the installer in the background and installs it the next time it starts, with a visible progress window; a banner also offers "Update now". (Changed from "never download or run anything without a click" at the owner's request, Dec 2026.) The repo is public, so no secrets, keys or personal data may ever be committed.
 - **Releases.** Document a short, repeatable way to build the installer and publish a GitHub release, written for someone with little coding experience.
 
 ## Build stages
@@ -251,7 +251,7 @@ Done when:
 - [ ] The desktop shortcut starts the engine and opens the site, and a second click reopens the same instance.
 - [ ] Reopening an old session shows its clips instantly without re-scanning.
 - [ ] Settings exported from one install import into another, without the Gemini key.
-- [ ] The update banner appears when a newer release exists and does nothing on its own.
+- [ ] A newer release is downloaded in the background and installed at the next start (or with "Update now").
 
 ## Rules for Claude Code
 

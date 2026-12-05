@@ -53,6 +53,18 @@ def update_status():
     return update.status()
 
 
+@app.post("/api/update/install")
+def update_install():
+    """"Update now": quits the engine and runs the downloaded installer, which starts KonvixKlips again."""
+    if db.one("SELECT 1 FROM sessions WHERE status IN ('queued','running')") or download.status()["status"] == "running":
+        raise UserError("Wait until the scan, export or download that's running has finished, then update.")
+    if not update.ready():
+        raise UserError("The update isn't downloaded yet. Try again in a few minutes.")
+    # Answer the browser first, then quit so the installer can replace the app's files.
+    threading.Timer(1.0, lambda: update.install() and os._exit(0)).start()
+    return {"ok": True}
+
+
 @app.get("/api/ping")
 def ping():
     return {"app": "KonvixKlips"}
@@ -373,6 +385,18 @@ def update_clip(cid: int, body: dict):
         if body["speaker"] not in pipeline.SPEAKERS:
             raise UserError("Unknown speaker choice.")
         db.x("UPDATE candidates SET speaker=? WHERE id=?", body["speaker"], cid)
+    if "subtitle" in body:  # {"key": caption key, "text": new text ("" removes it, null undoes the fix)}
+        key, text = body["subtitle"].get("key"), body["subtitle"].get("text")
+        if not isinstance(key, str) or len(key) > 20 or not (text is None or isinstance(text, str) and len(text) <= 200):
+            raise UserError("That subtitle fix isn't valid.")
+        edits = json.loads(c["sub_edits"] or "{}")
+        if text is None:
+            edits.pop(key, None)
+        else:
+            edits[key] = " ".join(text.split())
+        db.x("UPDATE candidates SET sub_edits=? WHERE id=?", json.dumps(edits), cid)
+    if body.get("subtitle_reset"):
+        db.x("UPDATE candidates SET sub_edits=NULL WHERE id=?", cid)
     return _clip_out(s, _get_clip(cid))
 
 
@@ -393,7 +417,7 @@ def clip_subtitles(cid: int):
     """Captions for the whole preview range, from the speaker chosen on the card. Each word comes with its
     censored form; the export uses exactly the same captions."""
     c = _get_clip(cid)
-    return {"captions": subtitles.chunks(pipeline.clip_words(pipeline.load_session(c["session_id"]), c))}
+    return {"captions": pipeline.clip_captions(pipeline.load_session(c["session_id"]), c)}
 
 
 # The built UI. Mounted last so /api routes win.

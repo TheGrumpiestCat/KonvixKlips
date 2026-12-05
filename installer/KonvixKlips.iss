@@ -21,6 +21,8 @@ OutputBaseFilename=KonvixKlips-Setup-{#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=KonvixKlips.ico
+UninstallDisplayIcon={app}\KonvixKlips.exe
 UninstallDisplayName=KonvixKlips
 ; Close a running KonvixKlips before replacing its files.
 CloseApplications=yes
@@ -41,3 +43,5 @@ Name: "{userdesktop}\KonvixKlips"; Filename: "{app}\KonvixKlips.exe"; Tasks: des
 
 [Run]
 Filename: "{app}\KonvixKlips.exe"; Description: "Start KonvixKlips now"; Flags: nowait postinstall skipifsilent
+; Automatic updates run this installer with /SILENT: start KonvixKlips again when they finish.
+Filename: "{app}\KonvixKlips.exe"; Flags: nowait; Check: WizardSilent

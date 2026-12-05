@@ -52,6 +52,33 @@ def chunks(words):
     return out
 
 
+def key(cap):
+    """A caption's ID for edits: its start time. Edits stay put when the clip is trimmed."""
+    return f"{cap['s']:.2f}"
+
+
+def edit(caps, edits):
+    """Apply the user's fixes {caption key: new text}. Empty text removes the caption. If the word count is the
+    same, each word keeps its own timing; otherwise the new words share the caption's time evenly."""
+    out = []
+    for cap in caps:
+        text = edits.get(key(cap))
+        if text is None:
+            out.append({**cap, "key": key(cap)})
+            continue
+        new, old = text.split(), cap["words"]
+        if not new:
+            continue
+        if len(new) == len(old):
+            words = [{**w, "w": n, "c": censor(n)} for w, n in zip(old, new)]
+        else:
+            step = (old[-1]["e"] - cap["s"]) / len(new)
+            words = [{"w": n, "c": censor(n), "s": round(cap["s"] + i * step, 2),
+                      "e": round(cap["s"] + (i + 1) * step, 2)} for i, n in enumerate(new)]
+        out.append({**cap, "key": key(cap), "words": words, "edited": True})
+    return out
+
+
 def _ass_time(t):
     cs = max(0, round(t * 100))
     return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"

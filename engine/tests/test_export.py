@@ -55,3 +55,15 @@ def test_watermark_corner_and_limits():
     st = {"watermark_size": 500, "watermark_opacity": 80, "watermark_corner": "tl"}
     scale, place = export._watermark_filter(st)
     assert "scale=648:-1" in scale and "aa=0.8" in scale and place == "overlay=40:40"
+
+
+def test_subtitle_fixes():
+    caps = subtitles.chunks([w("hello", 1.0, 1.3), w("wrold.", 1.3, 1.6), w("next", 3.0, 3.4), w("one", 3.4, 3.8)])
+    k1, k2 = subtitles.key(caps[0]), subtitles.key(caps[1])
+    same = subtitles.edit(caps, {k1: "hello world."})  # same word count: timings kept
+    assert [x["w"] for x in same[0]["words"]] == ["hello", "world."] and same[0]["words"][1]["s"] == 1.3
+    assert same[0]["edited"] and "edited" not in same[1] and same[1]["key"] == k2
+    more = subtitles.edit(caps, {k1: "oh hello there fuck"})  # more words: share the time, still censored
+    ws = more[0]["words"]
+    assert len(ws) == 4 and ws[0]["s"] == 1.0 and ws[-1]["e"] == 1.6 and ws[-1]["c"] == "f***"
+    assert [c["key"] for c in subtitles.edit(caps, {k2: ""})] == [k1]  # empty removes the caption

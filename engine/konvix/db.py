@@ -49,7 +49,8 @@ ADDED_COLUMNS = [  # columns added after Stage 1; older databases get them on st
     ("sessions", "error_report TEXT"),
     ("candidates", "speaker TEXT DEFAULT 'everyone'"),
     ("candidates", "export_path TEXT"),
-    ("candidates", "events TEXT"),  # pass 2b on-screen events (JSON list), NULL = not read yet
+    ("candidates", "events TEXT"),
+    ("candidates", "sub_edits TEXT"),  # the user's subtitle fixes (JSON {caption start: text})  # pass 2b on-screen events (JSON list), NULL = not read yet
 ]
 
 

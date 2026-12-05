@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from konvix import update
 
 
@@ -13,6 +15,20 @@ def test_status_only_trusts_this_repo(tmp_path, monkeypatch):
     monkeypatch.setattr(update, "CACHE", tmp_path / "update.json")
     good = f"https://github.com/{update.REPO}/releases/download/v99.0.0/KonvixKlips-Setup.exe"
     update.CACHE.write_text(json.dumps({"tag": "v99.0.0", "url": good}))
-    assert update.status() == {"version": "99.0.0", "url": good}
+    assert update.status() == {"version": "99.0.0", "url": good, "ready": False}
     update.CACHE.write_text(json.dumps({"tag": "v99.0.0", "url": "https://evil.example/x.exe"}))
     assert update.status() == {}
+
+
+def test_download_rejects_a_changed_installer(tmp_path, monkeypatch):
+    import hashlib
+    import io
+    monkeypatch.setattr(update, "FOLDER", tmp_path)
+    data = b"installer bytes"
+    monkeypatch.setattr(update.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(data))
+    rel = {"tag": "v9.0.0", "url": "https://github.com/x", "size": len(data)}
+    with pytest.raises(ValueError):
+        update._download({**rel, "digest": "sha256:" + "0" * 64})
+    assert not list(tmp_path.iterdir())  # wrong checksum: nothing kept
+    update._download({**rel, "digest": "sha256:" + hashlib.sha256(data).hexdigest()})
+    assert (tmp_path / "KonvixKlips-Setup-9.0.0.exe").read_bytes() == data

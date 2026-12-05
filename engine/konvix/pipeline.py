@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import audio, db, judge, media, score, screen, settings, transcribe
+from . import audio, db, judge, media, score, screen, settings, subtitles, transcribe
 from .jobs import UserError
 
 VOICE = ("mic", "discord", "mixed")
@@ -92,6 +92,11 @@ def clip_words(s, c):
         need_original(s)
         media.extract_audio(_NoJob(s["id"]), s["path"], [t["index"] for t in s["tracks"]], s["duration"])
         return _words(*args)
+
+
+def clip_captions(s, c):
+    """The clip's captions with the user's fixes applied. The preview and the export both use this."""
+    return subtitles.edit(subtitles.chunks(clip_words(s, c)), json.loads(c["sub_edits"] or "{}"))
 
 
 class _NoJob:

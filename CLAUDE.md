@@ -4,7 +4,7 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**All 4 stages are done and confirmed.** v1.0.0 released on GitHub 2026-12-04. Owner: small Stage 2 refinements can come later.
+**All 4 stages are done and confirmed.** v1.0.0 released on GitHub 2026-12-04. v1.0.1 (icon, auto-update, subtitle fixes) built, not released yet. Owner: small Stage 2 refinements can come later.
 Built: Library, settings transfer, error reports, resume, update check, installer. Pushed to github.com/TheGrumpiestCat/KonvixKlips; release v1.0.0 has the installer.
 
 ## The owner
@@ -93,6 +93,15 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | The Start-menu shortcut sets AppUserModelID "KonvixKlips", so installed notifications show the app's name. | Was a Stage 2 `shortcut:`. |
 | Tested: silent install into a scratch folder, run with Python/Node/ffmpeg off PATH and scratch app data: engine, UI, second launch, built-in yt-dlp, full Siege scan, export, uninstall. Not tested on a second PC. | |
 
+## Decisions made after release (v1.0.1)
+
+| Decision | Why |
+| --- | --- |
+| App icon: a red-to-orange neon "K" on a dark rounded square (`installer/KonvixKlips.ico`, `ui/public/favicon.png`), used for the exe, installer, uninstall entry and browser tab | Owner: the default Windows icon looked ominous. |
+| Automatic updates (installed app only): the daily check downloads the new installer to `update\` (`.part`, then renamed; size and GitHub's SHA-256 checked) and runs it with `/SILENT` the next time the app starts. "Update now" does the same right away, refused while a scan, export or download runs. A `.tried` marker means each installer is tried once; if the app comes back on the old version it starts normally. The installer's `[Run]` entry with `Check: WizardSilent` starts the app again. | Owner asked for automatic updates, replacing the spec's "never download without a click". Installing at start-up means it never interrupts work. |
+| Version 1.0.0 only has the old banner, so it can't update itself: 1.0.1 has to be installed by hand once. | |
+| Subtitle fixes: "Edit subtitles" on each card lists the clip's caption lines as text boxes. Fixes are stored per clip in `candidates.sub_edits` as {caption start time: text}; `pipeline.clip_captions` applies them for both the preview and the export. Same word count keeps each word's timing; otherwise the words share the line's time. An empty line removes it; "Undo all my subtitle fixes" clears them. Fixes are censored like heard words. | Spec's optional Stage 2 item. A list is easier than clicking words in a moving video; clicking a line jumps the preview there. Keyed by start time so trims keep them; changing the speaker makes new lines, so old fixes stop matching. |
+
 ## Layout
 
 ```
@@ -116,7 +125,7 @@ engine/konvix/
   export.py               the 1080x1920 export job
   download.py             paste-a-link downloads (yt-dlp)
   cleanup.py              temp files: size, clean, 14-day auto-clean
-  update.py               daily GitHub release check
+  update.py               daily GitHub release check, background download, install at start-up
   screen.py               Pass 2b on-screen events (RapidOCR); presets/<game>.json holds the regions
   notify.py               Windows notifications
   scoring.json            signal weights (tune here)
@@ -128,6 +137,4 @@ ui/src/                   React: pages/FirstRun, Home (new session + sessions li
 
 ## Not built yet (later stages)
 
-- Stage 2 leftovers: clicking a word to fix it (optional per spec).
 - Stage 3: presets for Fortnite, Warzone and Apex (need samples; owner only plays Siege).
-- An app icon (the installer and shortcut use Windows' default icon).

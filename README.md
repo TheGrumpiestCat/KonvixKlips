@@ -17,8 +17,10 @@ judge it. Your video and audio never leave your computer.
 
 Nothing else is needed: Python, ffmpeg and the downloader are built in.
 
-**Updates:** when a newer version is out, a banner at the top of the app offers a download button. Nothing
-updates by itself. Run the new installer over the old one; your sessions, clips, settings and key are kept.
+**Updates:** KonvixKlips updates itself. Once a day it checks GitHub; when a newer version is out it downloads
+it in the background and installs it the next time you start KonvixKlips (a small progress window shows for
+about a minute, then the app opens). A banner also offers **Update now**. Your sessions, clips, settings and key
+are kept. (Version 1.0.0 can't update itself yet: install 1.0.1 by hand once.)
 
 **Uninstall:** Windows Settings → Apps → KonvixKlips → Uninstall. Your data folder (see below) is left alone,
 so delete it yourself if you want everything gone.
@@ -56,6 +58,8 @@ and builds the screens.
    - Drag the orange handles to trim (clips stay 15 to 30 seconds).
    - Change the subtitle highlight color, size, or the swear-word censor in the bar above the clips. Previews update instantly.
    - If you recorded Mic and Discord on separate tracks, pick whose words become subtitles on each clip.
+   - Click **Edit subtitles** to fix a misheard line: type the fix and click outside the box (or press Enter).
+     Clear a line to remove it. **Undo all my subtitle fixes** brings back what was heard.
    - Edit the title, caption and hashtags for each platform. Click **Approve** or **Skip**.
 5. **Export:** click **Export approved clips**. Each one becomes a 1080×1920 MP4 in your export folder,
    ready to upload. Then use the **Copy … caption** buttons on each card to paste the caption and hashtags into
@@ -86,6 +90,7 @@ Everything personal lives in `%LOCALAPPDATA%\KonvixKlips` (paste that into File 
 | `konvix.db` | Your sessions and clips |
 | `temp\` | Extracted audio and preview videos. Safe to delete (or use **Clean up now**). |
 | `update.json` | When the app last checked GitHub for a new version |
+| `update\` | A downloaded update, waiting to be installed |
 | `models\` | The speech model |
 | `engine.log` | Error details, for troubleshooting |
 
@@ -125,4 +130,4 @@ You need everything from "Run it from the source code", plus **Inno Setup 6** (f
    with a `v` in front (`v1.0.1`) and pick **Create new tag**. Give it a title, write a line about what changed,
    drag the `KonvixKlips-Setup-<version>.exe` file into the box, and click **Publish release**.
 
-Within a day, every installed KonvixKlips shows the update banner.
+Within a day, every installed KonvixKlips downloads it and installs it the next time it starts.

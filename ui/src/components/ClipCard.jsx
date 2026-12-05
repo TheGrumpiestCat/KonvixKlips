@@ -20,14 +20,18 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
   const [text, setText] = useState(clip.platforms)
   const [copied, setCopied] = useState('')
   const [error, setError] = useState('')
+  const [editing, setEditing] = useState(false)
   const t0 = clip.preview_start // the preview file starts here in the original recording
   const endRef = useRef(end)
   endRef.current = end // the play loop reads this, so dragging the end handle while playing takes effect
 
-  useEffect(() => {
-    setCaptions(null)
-    api(`/clips/${clip.id}/subtitles`).then(r => setCaptions(r.captions), e => setError(e))
-  }, [clip.id, clip.speaker])
+  const loadCaptions = () => api(`/clips/${clip.id}/subtitles`).then(r => setCaptions(r.captions), e => setError(e))
+  useEffect(() => { setCaptions(null); loadCaptions() }, [clip.id, clip.speaker])
+
+  async function fixSubtitle(patch) {
+    await save(patch)
+    loadCaptions()
+  }
 
   async function save(patch) {
     setError('')
@@ -85,6 +89,23 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
       <TrimBar lo={clip.preview_start} hi={clip.preview_end} start={start} end={end} now={now}
         onMove={(s, e, which) => { setStart(s); setEnd(e); seek(which === 'start' ? s : Math.max(s, e - 1.5)) }}
         onCommit={(s, e) => save({ start: s, end: e })} />
+
+      {captions && <button className="btn small ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+        {editing ? 'Done editing subtitles' : 'Edit subtitles'}</button>}
+      {editing && captions && <div className="sub-edit">
+        <p className="muted small">Fix a line and click outside it. Clear a line to remove it.</p>
+        {captions.filter(c => c.e > start && c.s < end).map(c => {
+          const text = c.words.map(w => w.w).join(' ')
+          return <label key={c.key + text} className="sub-line">
+            <span className="muted">{fmt(c.s)}</span>
+            <input defaultValue={text} onFocus={() => seek(c.s)} aria-label={`Subtitle at ${fmt(c.s)}`}
+              onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+              onBlur={e => e.target.value.trim() !== text && fixSubtitle({ subtitle: { key: c.key, text: e.target.value } })} />
+          </label>
+        })}
+        {captions.some(c => c.edited) && <button className="btn small ghost"
+          onClick={() => fixSubtitle({ subtitle_reset: true })}>Undo all my subtitle fixes</button>}
+      </div>}
 
       <div className="meta">
         <span className="score" title="Hype score">#{clip.rank} · {Math.round(clip.score)}</span>

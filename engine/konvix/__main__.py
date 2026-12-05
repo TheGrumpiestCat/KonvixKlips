@@ -25,9 +25,16 @@ def main():
     logging.basicConfig(filename=DATA / "engine.log", level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("asyncio").setLevel(logging.CRITICAL)  # a closed browser tab logs harmless connection resets
+    from . import update
+    from .paths import FROZEN
+
+    if FROZEN:
+        update.tidy()
+        if update.install():  # a downloaded update installs now; the installer starts KonvixKlips again after
+            return
     import uvicorn
 
-    from . import cleanup, db, jobs, update
+    from . import cleanup, db, jobs
     from .main import app
 
     db.init()

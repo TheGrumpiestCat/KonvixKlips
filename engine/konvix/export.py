@@ -90,7 +90,7 @@ def export_clip(job, s, c, info, st, watermark, folder):
     if shutil.disk_usage(folder).free < need:
         raise UserError(f"Not enough disk space in the export folder. Exporting needs about {need / 1e9:.1f} GB free.")
 
-    caps = subtitles.chunks(pipeline.clip_words(s, c))
+    caps = pipeline.clip_captions(s, c)
     ass_file = TEMP / f"export_{c['id']}.ass"
     ass_file.write_text(subtitles.ass(caps, start, end, st["sub_color"], st["sub_size"], st["censor"]), "utf-8")
 

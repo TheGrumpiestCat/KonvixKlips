@@ -11,6 +11,7 @@ export default function App() {
   const [settings, setSettings] = useState(null)
   const [error, setError] = useState('')
   const [update, setUpdate] = useState({})
+  const [updateError, setUpdateError] = useState('')
 
   useEffect(() => {
     const onHash = () => setRoute(location.hash)
@@ -18,11 +19,12 @@ export default function App() {
     return () => removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => { api('/settings').then(setSettings, setError) }, [])
-  useEffect(() => {  // the engine checks GitHub in the background at start-up; ask again once it has had time
-    const ask = () => api('/update').then(setUpdate, () => {})
+  useEffect(() => {  // the engine checks GitHub and downloads the update in the background; keep asking
+    const ask = () => api('/update').then(r => setUpdate(old => ({ ...r, hidden: old.hidden, updating: old.updating })),
+      () => {})
     ask()
-    const t = setTimeout(ask, 20000)
-    return () => clearTimeout(t)
+    const t = setInterval(ask, 30000)
+    return () => clearInterval(t)
   }, [])
 
   let page
@@ -41,10 +43,21 @@ export default function App() {
         <a href="#" className="logo">Konvix<span>Klips</span></a>
       </header>
       {update.version && !update.hidden && <div className="banner update" role="status">
-        <p>KonvixKlips {update.version} is out. Download the new installer and run it; your clips, sessions and
-          settings are kept.</p>
-        <a className="btn small" href={update.url} target="_blank" rel="noreferrer">Download {update.version}</a>
-        <button className="btn small ghost" onClick={() => setUpdate({ ...update, hidden: true })}>Not now</button>
+        {update.updating ? <p>Updating to {update.version}… KonvixKlips opens again in a new tab when it's done
+          (about a minute). You can close this tab.</p>
+          : update.ready ? <>
+            <p>KonvixKlips {update.version} is downloaded. It installs by itself the next time you start KonvixKlips,
+              or now. Your clips, sessions and settings are kept.</p>
+            <button className="btn small" onClick={() => api('/update/install', { method: 'POST' })
+              .then(() => setUpdate({ ...update, updating: true }), setUpdateError)}>Update now</button>
+          </> : <>
+            <p>KonvixKlips {update.version} is out. Download the new installer and run it; your clips, sessions and
+              settings are kept.</p>
+            <a className="btn small" href={update.url} target="_blank" rel="noreferrer">Download {update.version}</a>
+          </>}
+        {!update.updating && <button className="btn small ghost" onClick={() => setUpdate({ ...update, hidden: true })}>
+          Not now</button>}
+        <ErrorMsg error={updateError} step="Updating" />
       </div>}
       <main>{page}</main>
     </>

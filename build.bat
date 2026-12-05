@@ -36,7 +36,7 @@ rem konvix has no __init__.py, so its data files are listed one by one.
   --add-data "%CD%\konvix\presets;konvix\presets" ^
   --collect-all rapidocr --collect-all faster_whisper --collect-all ctranslate2 ^
   --collect-submodules uvicorn --collect-submodules yt_dlp ^
-  konvixklips.py || goto :failed
+  --icon "%CD%\..\installer\KonvixKlips.ico" konvixklips.py || goto :failed
 popd
 rem The engine looks for the screens and ffmpeg next to KonvixKlips.exe.
 xcopy /e /i /q /y ui\dist engine\dist\KonvixKlips\ui\dist >nul || goto :failed
