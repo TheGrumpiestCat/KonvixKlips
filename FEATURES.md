@@ -5,6 +5,13 @@ build.bat, push, or publish) until the owner says so.**
 
 ## Planned for the next update
 
+- [ ] **Skip instrumental outro music** at the end of recordings. Waiting for a sample: the owner's friend has a
+  recording with the outro. Gemini only ever gets the transcript text, and instrumental music has no words, so
+  the app has to detect the music itself (on the PC) and drop those moments. Put the recording (or its last
+  few minutes) in `samples/` and say roughly when the music starts, then tune the detector on it.
+
+## In 1.0.2
+
 - [x] **Volume slider on each clip** (built 2026-12-07): 0-200%, changes the preview and the exported clip.
 - [x] **No black command window** (built 2026-12-07): the installed app runs without a console; an orange K
   by the clock opens the page (click) or quits it (right-click → Quit KonvixKlips).
@@ -16,10 +23,6 @@ build.bat, push, or publish) until the owner says so.**
   off by default (the Gameplay size is greyed out while it's on). The whole game (nothing cut)
   in a band at the top and a 2x close-up of the middle below, so the phone is filled without losing anything.
 - [x] **Preview text size fixed**: preview subtitles were about 1.4x bigger than in the exported clip; now they match.
-- [ ] **Skip instrumental outro music** at the end of recordings. Waiting for a sample: the owner's friend has a
-  recording with the outro. Gemini only ever gets the transcript text, and instrumental music has no words, so
-  the app has to detect the music itself (on the PC) and drop those moments. Put the recording (or its last
-  few minutes) in `samples/` and say roughly when the music starts, then tune the detector on it.
 
 ## Ideas from earlier (not planned unless moved up)
 
