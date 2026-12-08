@@ -4,8 +4,8 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**All 4 stages are done and confirmed.** v1.0.0 released on GitHub 2026-12-04. v1.0.1 (icon, auto-update, subtitle fixes) built, not released yet. Owner: small Stage 2 refinements can come later.
-Built: Library, settings transfer, error reports, resume, update check, installer. Pushed to github.com/TheGrumpiestCat/KonvixKlips; release v1.0.0 has the installer.
+**All 4 stages are done and confirmed.** v1.0.0 released on GitHub 2026-12-04. v1.0.1 (icon, auto-update, subtitle fixes) released 2026-12-07. Owner: small Stage 2 refinements can come later.
+Built: Library, settings transfer, error reports, resume, update check, installer. Pushed to github.com/TheGrumpiestCat/KonvixKlips; releases v1.0.0 and v1.0.1 have the installers.
 
 ## The owner
 
