@@ -62,10 +62,22 @@ def build_args(src, tracks, start, end, fps, ass_name, wm_settings, out, volume=
         f"[0:v]fps={fps},split=2[a][b]",
         f"[a]scale={W // 4}:{H // 4}:force_original_aspect_ratio=increase,crop={W // 4}:{H // 4},"
         f"gblur=sigma=12,eq=brightness=-0.3,scale={W}:{H}[bg]",
-        f"[b]scale={W}:{gh}:force_original_aspect_ratio=increase,crop={W}:{gh}[fg]" if gh  # bigger/full: cut the sides
-        else f"[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg]",
-        "[bg][fg]overlay=(W-w)/2:(H-h)/2[base]",
     ]
+    if frame == "split":  # the whole game on top, a close-up of the middle below: fills the phone, nothing cut
+        top, top_h, zoom_y, zoom_h, zoom = (subtitles.SPLIT[k] for k in ("top", "top_h", "zoom_y", "zoom_h", "zoom"))
+        graph += [
+            "[b]split=2[b1][b2]",
+            f"[b1]scale={W}:{top_h}:force_original_aspect_ratio=decrease[whole]",
+            f"[b2]scale={W * zoom}:{zoom_h}:force_original_aspect_ratio=increase,crop={W}:{zoom_h}[close]",
+            f"[bg][whole]overlay=(W-w)/2:{top}+({top_h}-h)/2[top]",
+            f"[top][close]overlay=0:{zoom_y}[base]",
+        ]
+    else:
+        graph += [
+            f"[b]scale={W}:{gh}:force_original_aspect_ratio=increase,crop={W}:{gh}[fg]" if gh  # bigger/full: cut sides
+            else f"[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg]",
+            "[bg][fg]overlay=(W-w)/2:(H-h)/2[base]",
+        ]
     last = "base"
     if wm_settings:
         scale, place = _watermark_filter(wm_settings)

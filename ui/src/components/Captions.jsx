@@ -4,7 +4,9 @@ const SIZES = { S: 72, M: 90, L: 110 }
 const CENTER_Y = 1290
 // Same numbers as subtitles.FRAMES in the engine: gameplay height on the 1080x1920 frame (null = fit the width)
 // and where the middle of the title goes.
-export const FRAMES = { fit: [null, 520], bigger: [1440, 120], full: [1920, 300] }
+export const FRAMES = { fit: [null, 520], bigger: [1440, 120], full: [1920, 300], split: [null, 150] }
+// Split: the whole game in a band at the top, a 2x close-up of the middle below (subtitles.SPLIT).
+export const SPLIT = { top: 300, top_h: 608, zoom_y: 908, zoom_h: 1012, zoom: 2 }
 const TITLE_PX = 80
 
 // The clip's title at the top, the whole time. The engine sends it without emoji, plain and censored.

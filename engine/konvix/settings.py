@@ -18,7 +18,7 @@ DEFAULTS = {
     "sub_color": "#ff7a1a",      # highlight color of the word being spoken
     "sub_size": "M",             # S, M or L
     "censor": False,
-    "frame": "fit",              # how big the gameplay is: fit, bigger, full (subtitles.FRAMES)
+    "frame": "fit",              # how big the gameplay is: fit, bigger, full, split (subtitles.FRAMES)
     "show_title": True,          # the clip's title at the top of the video
     "watermark_on": False,
     "watermark_corner": "br",    # tl, tr, bl, br
@@ -61,7 +61,7 @@ SHARED = {
     "sub_color": lambda v: isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v),
     "sub_size": lambda v: v in ("S", "M", "L"),
     "censor": lambda v: isinstance(v, bool),
-    "frame": lambda v: v in ("fit", "bigger", "full"),
+    "frame": lambda v: v in ("fit", "bigger", "full", "split"),
     "show_title": lambda v: isinstance(v, bool),
     "watermark_on": lambda v: isinstance(v, bool),
     "watermark_corner": lambda v: v in ("tl", "tr", "bl", "br"),

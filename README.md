@@ -60,7 +60,8 @@ and builds the screens.
    - Drag the orange handles to trim (clips stay 15 to 30 seconds).
    - Change the subtitle highlight color, size, or the swear-word censor in the bar above the clips. Previews update instantly.
    - In the bar above the clips, **Gameplay** makes the game bigger on the phone screen: **Fit** shows all of it,
-     **Bigger** and **Full screen** cut off the sides. **Title on video** puts the clip's title at the top in the
+     **Bigger** and **Full screen** cut off the sides. **Split** fills the phone without cutting anything: the
+     whole game on top and a zoomed-in close-up of the middle (your crosshair) underneath. **Title on video** puts the clip's title at the top in the
      subtitle style (emoji are left out).
    - Drag **Volume** to make a clip quieter or louder (up to 200%). The preview and the exported clip both change.
    - If you recorded Mic and Discord on separate tracks, pick whose words become subtitles on each clip.

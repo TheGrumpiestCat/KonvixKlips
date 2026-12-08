@@ -12,7 +12,9 @@ MARGIN_X = 60
 MAX_WORDS = 4
 # Gameplay height on the 1080x1920 frame (None = fit the whole width) and where the title's middle goes.
 # Bigger and full crop the sides of the gameplay. Captions.jsx uses the same numbers.
-FRAMES = {"fit": (None, 520), "bigger": (1440, 120), "full": (1920, 300)}
+FRAMES = {"fit": (None, 520), "bigger": (1440, 120), "full": (1920, 300), "split": (None, 150)}
+# Split: the whole game (fit) in a band at the top, and below it a close-up of the middle at 2x the fit size.
+SPLIT = {"top": 300, "top_h": 608, "zoom_y": 908, "zoom_h": 1012, "zoom": 2}
 TITLE_PX = 80
 
 _swears = None

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ErrorMsg from './ErrorMsg.jsx'
 import { api, fmt } from '../api.js'
-import Captions, { FRAMES, TitleOverlay } from './Captions.jsx'
+import Captions, { FRAMES, SPLIT, TitleOverlay } from './Captions.jsx'
 import TrimBar from './TrimBar.jsx'
 
 const PLATFORMS = [['tiktok', 'TikTok'], ['shorts', 'Shorts'], ['reels', 'Reels']]
@@ -12,6 +12,8 @@ const SPEAKERS = [['everyone', 'Everyone'], ['mic', 'Mic only'], ['discord', 'Di
 export default function ClipCard({ clip, onChange, settings, watermark, canPickSpeaker }) {
   const fg = useRef(null)
   const bg = useRef(null)
+  const zoom = useRef(null) // split screen's close-up
+  const copies = () => [bg.current, zoom.current].filter(Boolean) // muted copies that follow the main video
   const [start, setStart] = useState(clip.start)
   const [end, setEnd] = useState(clip.end)
   const [now, setNow] = useState(clip.start)
@@ -48,7 +50,7 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
   }
 
   function seek(t) {
-    for (const v of [fg.current, bg.current]) if (v) v.currentTime = t - t0
+    for (const v of [fg.current, ...copies()]) if (v) v.currentTime = t - t0
     setNow(t)
   }
 
@@ -57,15 +59,15 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
     const v = fg.current
     if (!v || v.paused) return
     const t = v.currentTime + t0
-    if (t >= endRef.current) { v.pause(); bg.current?.pause(); return }
-    if (bg.current && Math.abs(bg.current.currentTime - v.currentTime) > 0.3) bg.current.currentTime = v.currentTime
+    if (t >= endRef.current) { v.pause(); copies().forEach(c => c.pause()); return }
+    for (const c of copies()) if (Math.abs(c.currentTime - v.currentTime) > 0.3) c.currentTime = v.currentTime
     setNow(t)
     requestAnimationFrame(tick)
   }
 
   function play() {
     const v = fg.current
-    if (!v.paused) { v.pause(); bg.current?.pause(); return }
+    if (!v.paused) { v.pause(); copies().forEach(c => c.pause()); return }
     if (v.currentTime + t0 < start || v.currentTime + t0 >= end - 0.1) seek(start)
     if (!audio.current) {  // made on the first click: browsers only allow sound after one
       const ctx = new AudioContext()
@@ -75,7 +77,7 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
     }
     audio.current.gain.gain.value = volume
     audio.current.ctx.resume()
-    v.play().then(() => { bg.current?.play(); requestAnimationFrame(tick) })
+    v.play().then(() => { copies().forEach(c => c.play()); requestAnimationFrame(tick) })
   }
 
   async function copy(p) {
@@ -88,15 +90,22 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
   const edit = (field, value) => setText({ ...text, [plat]: { ...p, [field]: value } })
   const src = `/api/clips/${clip.id}/preview`
   const wm = watermark && settings.has_watermark
+  const split = settings.frame === 'split'
   const gh = (FRAMES[settings.frame] || FRAMES.fit)[0] // gameplay height on the 1080x1920 frame; null = fit the width
 
   return (
     <article className={'card ' + clip.status}>
       <div className="frame" onClick={play}>
         <video ref={bg} src={src} muted playsInline preload="metadata" className="bg" aria-hidden="true" tabIndex="-1" />
-        <video ref={fg} src={src} playsInline preload="metadata" className="fg" style={gh ? {
+        <video ref={fg} src={src} playsInline preload="metadata" className="fg" style={split ? {
+            top: `${(SPLIT.top / 1920) * 100}%`, height: `${(SPLIT.top_h / 1920) * 100}%` } : gh ? {
             top: `${((1920 - gh) / 2 / 1920) * 100}%`, height: `${(gh / 1920) * 100}%`, objectFit: 'cover' } : null}
-          onLoadedMetadata={() => seek(start)} onPause={() => bg.current?.pause()} />
+          onLoadedMetadata={() => seek(start)} onPause={() => copies().forEach(c => c.pause())} />
+        {split && <div className="zoom" style={{ top: `${(SPLIT.zoom_y / 1920) * 100}%`, height: `${(SPLIT.zoom_h / 1920) * 100}%` }}>
+          <video ref={zoom} src={src} muted playsInline preload="metadata" aria-hidden="true" tabIndex="-1"
+            style={{ width: `${SPLIT.zoom * 100}%`, left: `${-(SPLIT.zoom - 1) * 50}%` }}
+            onLoadedMetadata={e => { e.target.currentTime = fg.current?.currentTime || 0 }} />
+        </div>}
         {settings.show_title && <TitleOverlay title={clip.title_on_video} frame={settings.frame} censor={settings.censor} />}
         <Captions captions={captions} t={now} start={start} end={end} color={settings.sub_color}
           size={settings.sub_size} censor={settings.censor} />

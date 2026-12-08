@@ -160,3 +160,5 @@ input[type=color] { padding: 2px; width: 46px; height: 36px; cursor: pointer; }
 .sub-edit { margin: 8px 0; display: grid; gap: 6px; }
 .sub-line { display: grid; grid-template-columns: 52px 1fr; gap: 8px; align-items: center; font-size: 13px; }
 .sub-line input { width: 100%; }
+.frame .zoom { position: absolute; left: 0; width: 100%; overflow: hidden; }
+.frame .zoom video { inset: auto; top: 50%; height: auto; transform: translateY(-50%); }

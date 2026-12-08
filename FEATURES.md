@@ -12,6 +12,8 @@ build.bat, push, or publish) until the owner says so.**
   "Title on video" checkbox in the bar above the clips. Emoji are left out (the font has none); censored with the rest.
 - [x] **Bigger gameplay** (built 2026-12-07): "Gameplay" in the bar above the clips: Fit / Bigger (fills ~3/4,
   sides cut) / Full screen (fills it all, more cut). Preview and export follow it.
+- [x] **Split screen** (built 2026-12-07): Gameplay → "Split: whole game + close-up". The whole game (nothing cut)
+  in a band at the top and a 2x close-up of the middle below, so the phone is filled without losing anything.
 - [x] **Preview text size fixed**: preview subtitles were about 1.4x bigger than in the exported clip; now they match.
 - [ ] **Skip instrumental outro music** at the end of recordings. Waiting for a sample: the owner's friend has a
   recording with the outro. Gemini only ever gets the transcript text, and instrumental music has no words, so

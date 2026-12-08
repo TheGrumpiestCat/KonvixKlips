@@ -21,6 +21,7 @@ export default function SubtitleStyle({ settings, setSettings, compact }) {
           <option value="fit">Fit (whole screen)</option>
           <option value="bigger">Bigger (sides cut)</option>
           <option value="full">Full screen (more cut)</option>
+          <option value="split">Split: whole game + close-up</option>
         </select>
       </label>
       <label className="check">

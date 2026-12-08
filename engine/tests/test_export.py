@@ -88,3 +88,11 @@ def test_title_line_and_gameplay_size():
     assert "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[fg]" in full[full.index("-filter_complex") + 1]
     fit = export.build_args("in.mkv", tracks, 0, 15, 30, "s.ass", None, "o.mp4")
     assert "force_original_aspect_ratio=decrease[fg]" in fit[fit.index("-filter_complex") + 1]
+
+
+def test_split_screen_shows_the_whole_game_and_a_close_up():
+    args = export.build_args("in.mkv", [{"index": 0, "label": "game"}], 0, 15, 30, "s.ass", None, "o.mp4", frame="split")
+    graph = args[args.index("-filter_complex") + 1]
+    assert "[b1]scale=1080:608:force_original_aspect_ratio=decrease[whole]" in graph  # nothing cut
+    assert "[b2]scale=2160:1012:force_original_aspect_ratio=increase,crop=1080:1012[close]" in graph
+    assert "[top][close]overlay=0:908[base]" in graph and "subtitles=s.ass" in graph
