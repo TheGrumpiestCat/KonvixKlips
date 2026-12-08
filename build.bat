@@ -35,7 +35,7 @@ rem konvix has no __init__.py, so its data files are listed one by one.
   --add-data "%CD%\konvix\scoring.json;konvix" --add-data "%CD%\konvix\keywords.json;konvix" ^
   --add-data "%CD%\konvix\presets;konvix\presets" ^
   --collect-all rapidocr --collect-all faster_whisper --collect-all ctranslate2 ^
-  --collect-submodules uvicorn --collect-submodules yt_dlp ^
+  --collect-submodules uvicorn --collect-submodules yt_dlp --hidden-import pystray._win32 --noconsole ^
   --icon "%CD%\..\installer\KonvixKlips.ico" konvixklips.py || goto :failed
 popd
 rem The engine looks for the screens and ffmpeg next to KonvixKlips.exe.

@@ -107,6 +107,7 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | Decision | Why |
 | --- | --- |
 | Per-clip volume 0-200% (`candidates.volume`, NULL = 100%). The export applies it after the track mix and before the 0.95 limiter; the preview plays through a Web Audio gain node so it can go above 100% too. Saved when the slider is let go. | Owner: one slider for both preview and export. |
+| The installed app is built `--noconsole`; a tray icon (pystray, `tray.py`) replaces the window: click = open the page, right-click → Quit. Quit runs `taskkill /T` on the engine so ffmpeg and the downloader stop too. Every subprocess already used CREATE_NO_WINDOW. `konvixklips.py` points stdout/stderr at devnull when there's no console. The dev setup keeps its console. | Owner found the black window annoying and chose a tray icon over an in-app Quit button. |
 | Outro music filter waits for a sample from the owner's friend | Gemini can't hear audio (only transcript text is sent), and the owner's outro is instrumental, so it needs a local music detector tuned on a real recording. |
 
 ## Layout
@@ -135,6 +136,7 @@ engine/konvix/
   update.py               daily GitHub release check, background download, install at start-up
   screen.py               Pass 2b on-screen events (RapidOCR); presets/<game>.json holds the regions
   notify.py               Windows notifications
+  tray.py                 the tray icon (open / quit)
   scoring.json            signal weights (tune here)
   keywords.json           fallback phrases and swear words
 engine/tests/             pytest checks for the pure logic

@@ -30,7 +30,9 @@ so delete it yourself if you want everything gone.
 Double-click the **KonvixKlips** desktop shortcut (or find it in the Start menu).
 
 - Your browser opens at `http://127.0.0.1:47821`. The app is only reachable from this PC.
-- **Keep the black KonvixKlips window open** while you use the app. Close it to quit.
+- While it runs, an orange **K** sits by the clock (bottom right; if you don't see it, click the **^** arrow
+  there). Click it to open the page again; right-click it and choose **Quit KonvixKlips** to stop it.
+  Closing the browser tab doesn't stop it, so scans keep going.
 - Clicking the shortcut again while it's running just opens the browser again.
 
 The first scan also downloads the speech model (about 460 MB, once).
@@ -103,7 +105,7 @@ Your original recordings are never copied, moved or changed.
 | --- | --- |
 | Anything goes wrong | The message says what happened and what to try. Click **Copy error report** and paste it to whoever is helping you (it never contains your key or folder names). |
 | "Windows protected your PC" when installing | Click **More info**, then **Run anyway** (see Install). |
-| The page says it can't reach KonvixKlips | The black KonvixKlips window was closed. Start it again from the desktop shortcut. |
+| The page says it can't reach KonvixKlips | KonvixKlips was quit. Start it again from the desktop shortcut. |
 | A link won't download | The message says why. Private or members-only videos can't be downloaded; download them yourself and choose the file. In the installed app the downloader updates with each new KonvixKlips version. |
 | A scan stopped because KonvixKlips was closed | Open the session and click **Resume the scan**. Finished steps aren't redone. |
 | "Python was not found" (source code only) | Install Python and tick "Add python.exe to PATH", then run `start.bat` again. |

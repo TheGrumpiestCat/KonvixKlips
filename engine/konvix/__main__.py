@@ -34,7 +34,7 @@ def main():
             return
     import uvicorn
 
-    from . import cleanup, db, jobs
+    from . import cleanup, db, jobs, tray
     from .main import app
 
     db.init()
@@ -42,7 +42,8 @@ def main():
     jobs.start()
     update.start()
     threading.Timer(1.5, webbrowser.open, [URL]).start()
-    print(f"KonvixKlips is running at {URL}\nClose this window to quit.")
+    tray.start(URL)
+    print(f"KonvixKlips is running at {URL}\nClose this window, or right-click the K by the clock and Quit.")
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
 
 
