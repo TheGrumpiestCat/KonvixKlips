@@ -137,4 +137,8 @@ You need everything from "Run it from the source code", plus **Inno Setup 6** (f
    with a `v` in front (`v1.0.1`) and pick **Create new tag**. Give it a title, write a line about what changed,
    drag the `KonvixKlips-Setup-<version>.exe` file into the box, and click **Publish release**.
 
+To try an installer without touching your own KonvixKlips, build a test copy:
+`ISCC /DTest /DAppVersion=1.0.2 installer\KonvixKlips.iss` makes "KonvixKlips Test", which installs, updates and
+uninstalls completely separately.
+
 Within a day, every installed KonvixKlips downloads it and installs it the next time it starts.
