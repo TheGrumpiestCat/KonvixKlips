@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import cleanup, db, download, jobs, judge, media, pipeline, score, settings, subtitles, update
+from . import cleanup, db, download, jobs, judge, library, media, pipeline, score, settings, subtitles, update
 from .jobs import UserError
 from .paths import PORT, UI_DIST
 
@@ -431,6 +431,30 @@ def clip_subtitles(cid: int):
     censored form; the export uses exactly the same captions."""
     c = _get_clip(cid)
     return {"captions": pipeline.clip_captions(pipeline.load_session(c["session_id"]), c)}
+
+
+# ---------- library (exported clips) ----------
+
+@app.get("/api/library")
+def library_list():
+    return library.clips()
+
+
+@app.get("/api/library/{cid}/video")
+def library_video(cid: int):
+    return FileResponse(library.path(cid), media_type="video/mp4")
+
+
+@app.post("/api/library/{cid}/show")
+def library_show(cid: int):
+    library.show(cid)
+    return {"ok": True}
+
+
+@app.delete("/api/library/{cid}")
+def library_delete(cid: int):
+    library.delete(cid)
+    return {"ok": True}
 
 
 # The built UI. Mounted last so /api routes win.

@@ -28,6 +28,12 @@ code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
 .top { padding: 14px 24px; border-bottom: 1px solid var(--line); background: #0d0d10; }
 .logo { font-size: 24px; font-weight: 900; color: var(--text); text-decoration: none; letter-spacing: 0.02em; }
 .logo span, .neon { color: var(--orange); text-shadow: var(--glow); }
+.nav { display: inline-flex; gap: 18px; margin-left: 28px; }
+.nav a { color: var(--muted); text-decoration: none; font-weight: 700; }
+.nav a.on, .nav a:hover { color: var(--text); }
+.lib-video { width: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: 10px; }
+.lib-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 8px 0 0; }
+.btn.danger { color: #ff6b6b; }
 main { max-width: 1400px; margin: 0 auto; padding: 24px 16px; }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-bottom: 18px; }
@@ -138,9 +144,10 @@ input[type=color] { padding: 2px; width: 46px; height: 36px; cursor: pointer; }
 .upload:focus-within { outline: 3px solid var(--orange); outline-offset: 2px; }
 .play { position: absolute; left: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
   background: var(--orange); color: #111; font-size: 18px; box-shadow: var(--glow); }
-.trim { position: relative; height: 34px; margin: 12px 8px; background: var(--panel-2); border-radius: 6px; touch-action: none; }
+.trim { position: relative; height: 34px; margin: 12px 8px; background: var(--panel-2); border-radius: 6px; touch-action: none; cursor: pointer; }
 .trim .sel { position: absolute; top: 0; bottom: 0; background: rgba(255, 122, 26, 0.28); border-top: 2px solid var(--orange); border-bottom: 2px solid var(--orange); }
 .trim .head { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; pointer-events: none; }
+.trim .head::after { content: ''; position: absolute; top: -5px; left: -5px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
 .trim .handle { position: absolute; top: -4px; bottom: -4px; width: 16px; margin-left: -8px; border-radius: 5px; cursor: ew-resize;
   background: var(--orange); box-shadow: var(--glow); }
 .meta { display: flex; justify-content: space-between; align-items: center; }

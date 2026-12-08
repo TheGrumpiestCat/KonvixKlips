@@ -61,7 +61,7 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
     const t = v.currentTime + t0
     if (t >= endRef.current) { v.pause(); copies().forEach(c => c.pause()); return }
     for (const c of copies()) if (Math.abs(c.currentTime - v.currentTime) > 0.3) c.currentTime = v.currentTime
-    setNow(t)
+    setNow(old => (Math.abs(t - old) < 1 / 30 ? old : t)) // the video is 30 fps; skip redraws a 144 Hz screen would add
     requestAnimationFrame(tick)
   }
 
@@ -118,7 +118,7 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
 
       <TrimBar lo={clip.preview_start} hi={clip.preview_end} start={start} end={end} now={now}
         onMove={(s, e, which) => { setStart(s); setEnd(e); seek(which === 'start' ? s : Math.max(s, e - 1.5)) }}
-        onCommit={(s, e) => save({ start: s, end: e })} />
+        onCommit={(s, e) => save({ start: s, end: e })} onSeek={t => seek(Math.min(Math.max(t, start), end - 0.1))} />
 
       {captions && <button className="btn small ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>
         {editing ? 'Done editing subtitles' : 'Edit subtitles'}</button>}

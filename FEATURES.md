@@ -22,6 +22,15 @@ build.bat, push, or publish) until the owner says so.**
 - [x] **Split screen** (built 2026-12-07): a **Split screen** checkbox in the bar above the clips,
   off by default (the Gameplay size is greyed out while it's on). The whole game (nothing cut)
   in a band at the top and a 2x close-up of the middle below, so the phone is filled without losing anything.
+- [x] **Library tab** (built 2026-12-07): "Library" at the top of the page lists every exported clip that's still
+  on disk, newest first, with a player. **Show in folder** opens File Explorer with the file selected; **Delete**
+  moves the file to the Recycle Bin (so it can be got back) and takes it off the list. The home page's list is
+  now called "Your sessions".
+- [x] **Jump to any point in a clip** (built 2026-12-07): click or drag anywhere on a clip's timeline bar (not on the
+  orange handles) to move the play position; the white dot shows where you are. Arrow keys work on it too.
+- [x] **Lighter on memory** (2026-12-07): the speech model and screen reader are unloaded when no scan is running
+  (about 270 MB of RAM back while the app sits in the tray); fewer redraws while a clip plays; a database index for
+  the session list.
 - [x] **Preview text size fixed**: preview subtitles were about 1.4x bigger than in the exported clip; now they match.
 
 ## Ideas from earlier (not planned unless moved up)

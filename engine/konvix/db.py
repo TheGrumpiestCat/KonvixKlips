@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS candidates(
 CREATE TABLE IF NOT EXISTS transcripts(
   session_id INTEGER, track INTEGER, win_start REAL, win_end REAL, model TEXT, words TEXT,
   PRIMARY KEY(session_id, track, win_start, win_end, model));
+CREATE INDEX IF NOT EXISTS candidates_session ON candidates(session_id);
 """
 
 _local = threading.local()
@@ -49,9 +50,9 @@ ADDED_COLUMNS = [  # columns added after Stage 1; older databases get them on st
     ("sessions", "error_report TEXT"),
     ("candidates", "speaker TEXT DEFAULT 'everyone'"),
     ("candidates", "export_path TEXT"),
-    ("candidates", "events TEXT"),
-    ("candidates", "sub_edits TEXT"),
-    ("candidates", "volume REAL"),  # clip volume, 0-2 (NULL = 100%)  # the user's subtitle fixes (JSON {caption start: text})  # pass 2b on-screen events (JSON list), NULL = not read yet
+    ("candidates", "events TEXT"),  # pass 2b on-screen events (JSON list), NULL = not read yet
+    ("candidates", "sub_edits TEXT"),  # the user's subtitle fixes (JSON {caption start: text})
+    ("candidates", "volume REAL"),  # clip volume, 0-2 (NULL = 100%)
 ]
 
 

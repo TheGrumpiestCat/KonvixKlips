@@ -31,6 +31,13 @@ def _get_model(name):
     return _model
 
 
+def unload():
+    """Frees the speech model (hundreds of MB) while nothing needs it; the next scan loads it again in seconds."""
+    global _model, _model_name
+    with _lock:
+        _model = _model_name = None
+
+
 def words_for(session_id, track_index, raw_file, start, end):
     """Word list [{w, s, e}] with times in seconds from the start of the recording."""
     name = settings.load()["whisper_model"]

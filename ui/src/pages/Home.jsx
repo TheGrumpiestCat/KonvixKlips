@@ -207,7 +207,7 @@ function Sessions() {
   if (!list.length) return null
   return (
     <section className="panel">
-      <h2>Library</h2>
+      <h2>Your sessions</h2>
       <ul className="sessions">
         {list.map(s => <li key={s.id}><a href={'#/review/' + s.id}>
           <b>{s.name}</b><span>{s.game}</span><span>{s.created.slice(0, 10)}</span>

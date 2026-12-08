@@ -81,7 +81,7 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 
 | Decision | Why |
 | --- | --- |
-| The Library is the session list on the home page (clip / approved / exported counts, "Recording missing" badge), not a separate page | Opening a session already shows its saved clips without re-scanning. |
+| (Replaced in v1.0.2 by a Library tab of exported clips.) The Library is the session list on the home page (clip / approved / exported counts, "Recording missing" badge), not a separate page | Opening a session already shows its saved clips without re-scanning. |
 | A missing recording blocks scanning, new previews and export (`pipeline.need_original`); "Find the recording…" re-links it if the length matches within 2 s. Cached previews still play. | Spec: warn and disable until re-linked. |
 | Temp cleanup (`cleanup.py`): everything in `temp/` except folders of a running job and the download folder. Files untouched for 14 days go at start-up; "Clean up now" deletes all and shows the size first. Subtitles re-extract audio only if the transcript isn't cached. | Spec default 14 days; transcripts and screen events live in the DB, so temp files are always re-makeable. |
 | Settings export/import: caption tone, subtitle style, censor, watermark settings + the PNG (base64). Never the key, export folder or models. Every imported value is checked. | Spec; a settings file can come from someone else. |
@@ -114,6 +114,9 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | Preview text uses font-size px / 1.41 and line-height 1.41 | libass sizes Arial Black by its full height (ascent + descent = 1.41 em), so the preview was 1.4x too big since Stage 2. Measured: title 65.4% wide in the preview vs 65.6% in the export. |
 | Installer clean-up (`KonvixKlips.iss`): `_internal` and `ui` are wiped before each install (old files can't pile up); `CloseApplications=force` closes this install's running app; `SetupMutex` allows one installer at a time; an older installer refuses to replace a newer installed version; uninstall also deletes `temp` and `update` in the data folder (from `%LOCALAPPDATA%`), keeping sessions, settings/key, watermark and the speech model. | Owner asked to make sure updates clean up and only one version is ever installed, while keeping important data. Tested with a test-identity build. |
 | **Installer tests use `ISCC /DTest`** ("KonvixKlips Test": own app ID, folder, shortcuts, Apps entry). Never install a real-ID build for testing; pass Inno arguments as one string and check the installed folder. | Scratch tests with the real ID once installed an unreleased build over the owner's real install and removed its Apps entry. |
+| Library tab (`#/library`, `library.py`): exported clips from `candidates.export_path` whose file still exists. Delete = Recycle Bin via `SHFileOperationW` (ALLOWUNDO), then `export_path` is cleared. Show in folder = `explorer /select,"path"` as a plain string. Paths only ever come from the DB, never the browser. The home page list is "Your sessions". | Owner asked for a separate library with delete and "where is it". Recycle Bin so a wrong click can be undone. A re-scan deletes the session's candidates, so its exported clips drop off the Library (files stay on disk). |
+| Seeking: clicking or dragging the trim bar outside the handles moves the play position (clamped to the clip); the play head is a keyboard slider (±1 s) | Owner asked to drag to a specific part. |
+| Memory: when the job queue is empty after a job, `transcribe.unload()` and `screen.unload()` drop the Whisper model and RapidOCR (~270 MB RAM measured); the preview's play loop redraws at most ~30 times a second; index on `candidates(session_id)` | Owner asked for a leak check. A model loaded for an older session's on-demand subtitles stays until the next job ends. |
 | Outro music filter waits for a sample from the owner's friend | Gemini can't hear audio (only transcript text is sent), and the owner's outro is instrumental, so it needs a local music detector tuned on a real recording. |
 
 ## Layout
@@ -138,6 +141,7 @@ engine/konvix/
   subtitles.py            captions, censor, ASS file
   export.py               the 1080x1920 export job
   download.py             paste-a-link downloads (yt-dlp)
+  library.py              Library tab: exported clips, Recycle Bin delete, show in Explorer
   cleanup.py              temp files: size, clean, 14-day auto-clean
   update.py               daily GitHub release check, background download, install at start-up
   screen.py               Pass 2b on-screen events (RapidOCR); presets/<game>.json holds the regions
@@ -146,7 +150,7 @@ engine/konvix/
   scoring.json            signal weights (tune here)
   keywords.json           fallback phrases and swear words
 engine/tests/             pytest checks for the pure logic
-ui/src/                   React: pages/FirstRun, Home (new session + sessions list), Review;
+ui/src/                   React: pages/FirstRun, Home (new session + sessions list), Review, Library;
                           components/ClipCard (9:16 preview), Captions, TrimBar, SubtitleStyle, WatermarkSettings, ErrorMsg
 ```
 

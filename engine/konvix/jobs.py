@@ -1,5 +1,6 @@
 """One background worker that runs scans. Progress is written to the database, so closing the
 browser tab never stops a scan, and reopening the page picks the progress back up."""
+import gc
 import logging
 import queue
 import re
@@ -81,7 +82,7 @@ def cancel(session_id):
 
 
 def _worker():
-    from . import export, notify, pipeline  # imported here: they pull in heavy libraries
+    from . import export, notify, pipeline, screen, transcribe  # imported here: they pull in heavy libraries
     from .paths import PORT
 
     run = {"scan": pipeline.run_scan, "ai": pipeline.rerun_ai, "export": export.run_export}
@@ -109,6 +110,13 @@ def _worker():
                  "click \"Copy error report\" and paste it to whoever is helping you.",
                  report(job.name or kind, technical(e)), sid)
             result = f"{what} failed. Click to see why."
+        finally:
+            if _cancels.get(sid) is job.cancel:
+                del _cancels[sid]
+            if _queue.empty():  # idle: don't keep the speech model and text reader in memory in the tray all day
+                transcribe.unload()
+                screen.unload()
+                gc.collect()
         name = (db.one("SELECT name FROM sessions WHERE id=?", sid) or {}).get("name", "")
         notify.toast(f"KonvixKlips: {name}", result,
                      f"http://127.0.0.1:{PORT}/#/review/{sid}")

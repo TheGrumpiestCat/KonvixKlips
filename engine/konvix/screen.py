@@ -30,6 +30,13 @@ def _reader():
     return _ocr
 
 
+def unload():
+    """Frees the text reader while nothing needs it."""
+    global _ocr
+    with _lock:
+        _ocr = None
+
+
 def normalize(text):
     return re.sub(r"[^A-Z0-9]", "", text.upper())
 

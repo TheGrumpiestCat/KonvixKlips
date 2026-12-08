@@ -3,9 +3,10 @@ import { api } from './api.js'
 import ErrorMsg from './components/ErrorMsg.jsx'
 import FirstRun from './pages/FirstRun.jsx'
 import Home from './pages/Home.jsx'
+import Library from './pages/Library.jsx'
 import Review from './pages/Review.jsx'
 
-// Pages are picked from the address bar: #/setup, #/review/12, or the home page.
+// Pages are picked from the address bar: #/setup, #/review/12, #/library, or the home page.
 export default function App() {
   const [route, setRoute] = useState(location.hash)
   const [settings, setSettings] = useState(null)
@@ -35,12 +36,17 @@ export default function App() {
       onDone={s => { setSettings(old => ({ ...s, wm_version: old.wm_version })); location.hash = '' }} />
   else if (route.startsWith('#/review/'))
     page = <Review key={route} id={Number(route.split('/')[2])} settings={settings} setSettings={setSettings} />
+  else if (route === '#/library') page = <Library />
   else page = <Home settings={settings} setSettings={setSettings} />
 
   return (
     <>
       <header className="top">
         <a href="#" className="logo">Konvix<span>Klips</span></a>
+        <nav className="nav">
+          <a href="#" className={route === '#/library' ? '' : 'on'} aria-current={route === '#/library' ? undefined : 'page'}>Sessions</a>
+          <a href="#/library" className={route === '#/library' ? 'on' : ''} aria-current={route === '#/library' ? 'page' : undefined}>Library</a>
+        </nav>
       </header>
       {update.version && !update.hidden && <div className="banner update" role="status">
         {update.updating ? <p>Updating to {update.version}… KonvixKlips opens again in a new tab when it's done

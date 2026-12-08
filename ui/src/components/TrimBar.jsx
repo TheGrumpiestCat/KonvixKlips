@@ -4,8 +4,9 @@ import { fmt } from '../api.js'
 const MIN = 15, MAX = 30
 
 // Two draggable handles over the preview's time range. The clip always stays 15-30 seconds long.
-// Keyboard: focus a handle and use the arrow keys (half a second per press).
-export default function TrimBar({ lo, hi, start, end, now, onMove, onCommit }) {
+// Clicking or dragging anywhere else on the bar moves the play position (onSeek).
+// Keyboard: focus a handle or the play position and use the arrow keys.
+export default function TrimBar({ lo, hi, start, end, now, onMove, onCommit, onSeek }) {
   const bar = useRef(null)
   const pct = t => `${((t - lo) / (hi - lo)) * 100}%`
 
@@ -38,6 +39,17 @@ export default function TrimBar({ lo, hi, start, end, now, onMove, onCommit }) {
     }
   }
 
+  function scrub(ev) {
+    if (ev.target !== bar.current && !ev.target.classList.contains('sel')) return // a handle: that's trimming
+    const el = bar.current
+    el.setPointerCapture(ev.pointerId)
+    const at = m => { const r = el.getBoundingClientRect(); onSeek(lo + ((m.clientX - r.left) / r.width) * (hi - lo)) }
+    const up = () => { el.removeEventListener('pointermove', at); el.removeEventListener('pointerup', up) }
+    at(ev)
+    el.addEventListener('pointermove', at)
+    el.addEventListener('pointerup', up)
+  }
+
   function key(which) {
     return ev => {
       const d = { ArrowLeft: -0.5, ArrowRight: 0.5 }[ev.key]
@@ -48,9 +60,14 @@ export default function TrimBar({ lo, hi, start, end, now, onMove, onCommit }) {
   }
 
   return (
-    <div className="trim" ref={bar}>
+    <div className="trim" ref={bar} onPointerDown={scrub}>
       <div className="sel" style={{ left: pct(start), width: `calc(${pct(end)} - ${pct(start)})` }} />
-      <div className="head" style={{ left: pct(Math.min(Math.max(now, lo), hi)) }} />
+      <div className="head" style={{ left: pct(Math.min(Math.max(now, lo), hi)) }} tabIndex="0" role="slider"
+        aria-label="Play position" aria-valuemin={start} aria-valuemax={end} aria-valuenow={now} aria-valuetext={fmt(now)}
+        onKeyDown={ev => {
+          const d = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]
+          if (d) { ev.preventDefault(); onSeek(now + d) }
+        }} />
       {[['start', start], ['end', end]].map(([which, t]) =>
         <div key={which} className="handle" style={{ left: pct(t) }} tabIndex="0" role="slider"
           aria-label={which === 'start' ? 'Clip start' : 'Clip end'} aria-valuemin={lo} aria-valuemax={hi}
