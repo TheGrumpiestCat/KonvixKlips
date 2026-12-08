@@ -17,12 +17,15 @@ export default function SubtitleStyle({ settings, setSettings, compact }) {
         </select>
       </label>
       <label className="field inline">Gameplay
-        <select value={settings.frame} onChange={e => save({ frame: e.target.value })}>
+        <select value={settings.frame} onChange={e => save({ frame: e.target.value })} disabled={settings.split}>
           <option value="fit">Fit (whole screen)</option>
           <option value="bigger">Bigger (sides cut)</option>
           <option value="full">Full screen (more cut)</option>
-          <option value="split">Split: whole game + close-up</option>
         </select>
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={settings.split} onChange={e => save({ split: e.target.checked })} />
+        Split screen
       </label>
       <label className="check">
         <input type="checkbox" checked={settings.show_title} onChange={e => save({ show_title: e.target.checked })} />

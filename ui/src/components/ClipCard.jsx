@@ -90,8 +90,9 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
   const edit = (field, value) => setText({ ...text, [plat]: { ...p, [field]: value } })
   const src = `/api/clips/${clip.id}/preview`
   const wm = watermark && settings.has_watermark
-  const split = settings.frame === 'split'
-  const gh = (FRAMES[settings.frame] || FRAMES.fit)[0] // gameplay height on the 1080x1920 frame; null = fit the width
+  const layout = settings.split ? 'split' : settings.frame // same as settings.layout in the engine
+  const split = layout === 'split'
+  const gh = (FRAMES[layout] || FRAMES.fit)[0] // gameplay height on the 1080x1920 frame; null = fit the width
 
   return (
     <article className={'card ' + clip.status}>
@@ -106,7 +107,7 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
             style={{ width: `${SPLIT.zoom * 100}%`, left: `${-(SPLIT.zoom - 1) * 50}%` }}
             onLoadedMetadata={e => { e.target.currentTime = fg.current?.currentTime || 0 }} />
         </div>}
-        {settings.show_title && <TitleOverlay title={clip.title_on_video} frame={settings.frame} censor={settings.censor} />}
+        {settings.show_title && <TitleOverlay title={clip.title_on_video} frame={layout} censor={settings.censor} />}
         <Captions captions={captions} t={now} start={start} end={end} color={settings.sub_color}
           size={settings.sub_size} censor={settings.censor} />
         {wm && <img className={'wm ' + settings.watermark_corner} src={`/api/watermark?v=${settings.wm_version || 0}`} alt=""

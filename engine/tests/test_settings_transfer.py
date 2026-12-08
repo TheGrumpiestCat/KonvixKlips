@@ -36,3 +36,13 @@ def test_import_refuses_other_files(scratch):
     for bad in ({}, [1], {"konvixklips_settings": 1, "watermark_png": base64.b64encode(b"GIF89a").decode()}):
         with pytest.raises(ValueError):
             settings.import_shared(bad)
+
+
+def test_split_screen_is_its_own_switch(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(settings, "FILE", tmp_path / "settings.json")
+    assert settings.load()["split"] is False and settings.layout(settings.load()) == "fit"  # off by default
+    settings.FILE.write_text(json.dumps({"frame": "split"}))  # saved by the dropdown before it was a switch
+    s = settings.load()
+    assert (s["frame"], s["split"], settings.layout(s)) == ("fit", True, "split")
+    assert settings.layout({**s, "split": False, "frame": "full"}) == "full"

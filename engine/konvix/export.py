@@ -109,14 +109,14 @@ def export_clip(job, s, c, info, st, watermark, folder):
     caps = pipeline.clip_captions(s, c)
     ass_file = TEMP / f"export_{c['id']}.ass"
     ass_file.write_text(subtitles.ass(caps, start, end, st["sub_color"], st["sub_size"], st["censor"],
-                                      title if st["show_title"] else "", st["frame"]), "utf-8")
+                                      title if st["show_title"] else "", settings.layout(st)), "utf-8")
     out = file_name(s["game"], title or "clip", (s["created"] or str(date.today()))[:10], folder)
     part = out.with_name(out.stem + ".part")
     fps = min(30, info["fps"] or 30)
     try:
         error = media.run_with_progress(
             job, build_args(s["path"], s["tracks"], start, end, fps, ass_file.name, st if watermark else None, part,
-                       c["volume"] if c["volume"] is not None else 1.0, st["frame"]),
+                       c["volume"] if c["volume"] is not None else 1.0, settings.layout(st)),
             end - start, cwd=TEMP)
         if error is not None:
             raise UserError(f"Exporting '{out.name}' failed. (ffmpeg: {error})")
