@@ -4,7 +4,7 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**All 4 stages are done and confirmed.** v1.0.0 released on GitHub 2026-12-04. v1.0.1 (icon, auto-update, subtitle fixes) released 2026-12-07. v1.0.2 (volume, tray icon instead of the console, title on video, gameplay size, split screen) built 2026-12-08. Next features are collected in FEATURES.md; release only when the owner says. Owner: small Stage 2 refinements can come later.
+**All 4 stages are done and confirmed.** v1.0.0 released on GitHub 2026-12-04. v1.0.1 (icon, auto-update, subtitle fixes) released 2026-12-07. v1.0.2 (volume, tray icon, title on video, gameplay size, split screen) was built but never published; it all ships in v1.0.3 with the Library tab, timeline seeking and the memory fixes (built 2026-12-07). Next features are collected in FEATURES.md; release only when the owner says. Owner: small Stage 2 refinements can come later.
 Built: Library, settings transfer, error reports, resume, update check, installer. Pushed to github.com/TheGrumpiestCat/KonvixKlips; releases v1.0.0 and v1.0.1 have the installers.
 
 ## The owner
@@ -102,7 +102,7 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | Version 1.0.0 only has the old banner, so it can't update itself: 1.0.1 has to be installed by hand once. | |
 | Subtitle fixes: "Edit subtitles" on each card lists the clip's caption lines as text boxes. Fixes are stored per clip in `candidates.sub_edits` as {caption start time: text}; `pipeline.clip_captions` applies them for both the preview and the export. Same word count keeps each word's timing; otherwise the words share the line's time. An empty line removes it; "Undo all my subtitle fixes" clears them. Fixes are censored like heard words. | Spec's optional Stage 2 item. A list is easier than clicking words in a moving video; clicking a line jumps the preview there. Keyed by start time so trims keep them; changing the speaker makes new lines, so old fixes stop matching. |
 
-## Decisions made for v1.0.2
+## Decisions made for v1.0.2 and v1.0.3 (1.0.2 was never published)
 
 | Decision | Why |
 | --- | --- |

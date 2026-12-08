@@ -10,7 +10,7 @@ build.bat, push, or publish) until the owner says so.**
   the app has to detect the music itself (on the PC) and drop those moments. Put the recording (or its last
   few minutes) in `samples/` and say roughly when the music starts, then tune the detector on it.
 
-## In 1.0.2
+## In 1.0.3 (1.0.2 was built but never published, so its features ship here)
 
 - [x] **Volume slider on each clip** (built 2026-12-07): 0-200%, changes the preview and the exported clip.
 - [x] **No black command window** (built 2026-12-07): the installed app runs without a console; an orange K
