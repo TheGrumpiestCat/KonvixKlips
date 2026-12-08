@@ -110,8 +110,10 @@ input[type=range] { padding: 0; accent-color: var(--orange); height: 28px; }
 .frame .bg { object-fit: cover; filter: blur(calc(48 / 1080 * 100cqw)) brightness(0.6); transform: scale(1.15); }
 .frame .fg { object-fit: contain; }
 .captions { position: absolute; left: 50%; transform: translate(-50%, -50%); width: calc(960 / 1080 * 100%);
-  text-align: center; color: #fff; font-family: "Arial Black", Arial, sans-serif; font-weight: 900; line-height: 1.2;
-  font-size: calc(var(--px) / 1920 * 100cqh); pointer-events: none;
+  text-align: center; color: #fff; font-family: "Arial Black", Arial, sans-serif; font-weight: 900; line-height: 1.41;
+  /* The export's subtitle renderer sizes text by the font's full height, which for Arial Black is 1.41x what
+     browsers call font-size; dividing keeps the preview the same size as the finished clip. */
+  font-size: calc(var(--px) / 1.41 / 1920 * 100cqh); pointer-events: none;
   -webkit-text-stroke: calc(var(--px) * 0.14 / 1920 * 100cqh) #000; paint-order: stroke fill; }
 .wm { position: absolute; pointer-events: none; }
 .wm.tl, .wm.bl { left: calc(40 / 1080 * 100cqw); }

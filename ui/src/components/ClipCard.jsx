@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ErrorMsg from './ErrorMsg.jsx'
 import { api, fmt } from '../api.js'
-import Captions from './Captions.jsx'
+import Captions, { FRAMES, TitleOverlay } from './Captions.jsx'
 import TrimBar from './TrimBar.jsx'
 
 const PLATFORMS = [['tiktok', 'TikTok'], ['shorts', 'Shorts'], ['reels', 'Reels']]
@@ -88,13 +88,16 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
   const edit = (field, value) => setText({ ...text, [plat]: { ...p, [field]: value } })
   const src = `/api/clips/${clip.id}/preview`
   const wm = watermark && settings.has_watermark
+  const gh = (FRAMES[settings.frame] || FRAMES.fit)[0] // gameplay height on the 1080x1920 frame; null = fit the width
 
   return (
     <article className={'card ' + clip.status}>
       <div className="frame" onClick={play}>
         <video ref={bg} src={src} muted playsInline preload="metadata" className="bg" aria-hidden="true" tabIndex="-1" />
-        <video ref={fg} src={src} playsInline preload="metadata" className="fg"
+        <video ref={fg} src={src} playsInline preload="metadata" className="fg" style={gh ? {
+            top: `${((1920 - gh) / 2 / 1920) * 100}%`, height: `${(gh / 1920) * 100}%`, objectFit: 'cover' } : null}
           onLoadedMetadata={() => seek(start)} onPause={() => bg.current?.pause()} />
+        {settings.show_title && <TitleOverlay title={clip.title_on_video} frame={settings.frame} censor={settings.censor} />}
         <Captions captions={captions} t={now} start={start} end={end} color={settings.sub_color}
           size={settings.sub_size} censor={settings.censor} />
         {wm && <img className={'wm ' + settings.watermark_corner} src={`/api/watermark?v=${settings.wm_version || 0}`} alt=""

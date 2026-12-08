@@ -55,13 +55,15 @@ def _watermark_filter(st):
     return f"[1:v]scale={W * size // 100}:-1,format=rgba,colorchannelmixer=aa={alpha}[wm]", f"overlay={x}:{y}"
 
 
-def build_args(src, tracks, start, end, fps, ass_name, wm_settings, out, volume=1.0):
+def build_args(src, tracks, start, end, fps, ass_name, wm_settings, out, volume=1.0, frame="fit"):
     """The ffmpeg command. The background is blurred at quarter size, which looks the same and is much faster."""
+    gh = subtitles.FRAMES.get(frame, subtitles.FRAMES["fit"])[0]
     graph = [
         f"[0:v]fps={fps},split=2[a][b]",
         f"[a]scale={W // 4}:{H // 4}:force_original_aspect_ratio=increase,crop={W // 4}:{H // 4},"
         f"gblur=sigma=12,eq=brightness=-0.3,scale={W}:{H}[bg]",
-        f"[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg]",
+        f"[b]scale={W}:{gh}:force_original_aspect_ratio=increase,crop={W}:{gh}[fg]" if gh  # bigger/full: cut the sides
+        else f"[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg]",
         "[bg][fg]overlay=(W-w)/2:(H-h)/2[base]",
     ]
     last = "base"
@@ -90,19 +92,19 @@ def export_clip(job, s, c, info, st, watermark, folder):
     if shutil.disk_usage(folder).free < need:
         raise UserError(f"Not enough disk space in the export folder. Exporting needs about {need / 1e9:.1f} GB free.")
 
+    ai = json.loads(c["ai"] or "{}")
+    title = subtitles.clip_title(ai)
     caps = pipeline.clip_captions(s, c)
     ass_file = TEMP / f"export_{c['id']}.ass"
-    ass_file.write_text(subtitles.ass(caps, start, end, st["sub_color"], st["sub_size"], st["censor"]), "utf-8")
-
-    ai = json.loads(c["ai"] or "{}")
-    title = next((p.get("title") for p in ai.get("platforms", {}).values() if p.get("title")), "") or "clip"
-    out = file_name(s["game"], title, (s["created"] or str(date.today()))[:10], folder)
+    ass_file.write_text(subtitles.ass(caps, start, end, st["sub_color"], st["sub_size"], st["censor"],
+                                      title if st["show_title"] else "", st["frame"]), "utf-8")
+    out = file_name(s["game"], title or "clip", (s["created"] or str(date.today()))[:10], folder)
     part = out.with_name(out.stem + ".part")
     fps = min(30, info["fps"] or 30)
     try:
         error = media.run_with_progress(
             job, build_args(s["path"], s["tracks"], start, end, fps, ass_file.name, st if watermark else None, part,
-                       c["volume"] if c["volume"] is not None else 1.0),
+                       c["volume"] if c["volume"] is not None else 1.0, st["frame"]),
             end - start, cwd=TEMP)
         if error is not None:
             raise UserError(f"Exporting '{out.name}' failed. (ffmpeg: {error})")

@@ -334,12 +334,19 @@ def delete_watermark():
 
 # ---------- clips ----------
 
+def _title_on_video(ai):
+    """The title as the video shows it (no emoji), plain and censored; the preview picks one like the export."""
+    words = subtitles.overlay_title(subtitles.clip_title(ai)).split()
+    return {"plain": " ".join(words), "censored": " ".join(subtitles.censor(w) for w in words)}
+
+
 def _clip_out(s, c):
     ai = json.loads(c["ai"] or "{}")
     lo, hi = pipeline.preview_range(s, c["peak"])
     return {"id": c["id"], "rank": c["rank"], "score": c["score"], "badges": json.loads(c["badges"] or "[]"),
             "peak": c["peak"], "start": c["clip_start"], "end": c["clip_end"], "preview_start": lo,
-            "preview_end": hi, "reason": ai.get("reason", ""), "judged_by": ai.get("source", ""),"platforms": ai.get("platforms", {}),
+            "preview_end": hi, "reason": ai.get("reason", ""), "judged_by": ai.get("source", ""),
+            "platforms": ai.get("platforms", {}), "title_on_video": _title_on_video(ai),
             "status": c["status"], "speaker": c["speaker"] or "everyone",
             "volume": c["volume"] if c["volume"] is not None else 1.0,
             # file name only: full paths stay in the engine

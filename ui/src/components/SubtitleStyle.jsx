@@ -16,6 +16,17 @@ export default function SubtitleStyle({ settings, setSettings, compact }) {
           <option value="S">Small</option><option value="M">Medium</option><option value="L">Large</option>
         </select>
       </label>
+      <label className="field inline">Gameplay
+        <select value={settings.frame} onChange={e => save({ frame: e.target.value })}>
+          <option value="fit">Fit (whole screen)</option>
+          <option value="bigger">Bigger (sides cut)</option>
+          <option value="full">Full screen (more cut)</option>
+        </select>
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={settings.show_title} onChange={e => save({ show_title: e.target.checked })} />
+        Title on video
+      </label>
       <label className="check">
         <input type="checkbox" checked={settings.censor} onChange={e => save({ censor: e.target.checked })} />
         Censor swear words

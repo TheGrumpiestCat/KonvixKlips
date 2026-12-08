@@ -74,3 +74,17 @@ def test_clip_volume_goes_before_the_limiter():
     graph = export.build_args("in.mkv", tracks, 10, 25, 30, "s.ass", None, "out.mp4", 1.5)
     graph = graph[graph.index("-filter_complex") + 1]
     assert "normalize=0,volume=1.5,alimiter=limit=0.95" in graph
+
+
+def test_title_line_and_gameplay_size():
+    caps = subtitles.chunks([w("hello", 1.0, 1.3)])
+    out = subtitles.ass(caps, 0, 20, "#ff7a1a", "M", True, "No way 🔥 fuck", "bigger")
+    title = next(l for l in out.splitlines() if l.startswith("Dialogue: 1,"))
+    assert title.startswith("Dialogue: 1,0:00:00.00,0:00:20.00,") and r"\pos(540,120)" in title
+    assert title.endswith("No way f***") and "\x07" not in out  # emoji gone, censored, no broken escapes
+    assert not any(l.startswith("Dialogue: 1,") for l in subtitles.ass(caps, 0, 20, "#fff", "M", False).splitlines())
+    tracks = [{"index": 0, "label": "game"}]
+    full = export.build_args("in.mkv", tracks, 0, 15, 30, "s.ass", None, "o.mp4", frame="full")
+    assert "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[fg]" in full[full.index("-filter_complex") + 1]
+    fit = export.build_args("in.mkv", tracks, 0, 15, 30, "s.ass", None, "o.mp4")
+    assert "force_original_aspect_ratio=decrease[fg]" in fit[fit.index("-filter_complex") + 1]

@@ -10,6 +10,10 @@ SIZES = {"S": 72, "M": 90, "L": 110}  # text height in pixels on the 1080x1920 f
 CENTER_Y = 1290                        # lower-middle: over the bottom edge of the gameplay and the blur
 MARGIN_X = 60
 MAX_WORDS = 4
+# Gameplay height on the 1080x1920 frame (None = fit the whole width) and where the title's middle goes.
+# Bigger and full crop the sides of the gameplay. Captions.jsx uses the same numbers.
+FRAMES = {"fit": (None, 520), "bigger": (1440, 120), "full": (1920, 300)}
+TITLE_PX = 80
 
 _swears = None
 
@@ -79,6 +83,16 @@ def edit(caps, edits):
     return out
 
 
+def overlay_title(text):
+    """The title as drawn on the video: no emoji (Arial Black has none; the preview strips the same ones)."""
+    return " ".join(re.sub("[\U00010000-\U0010FFFF\u2190-\u2BFF\uFE0F\u200D]", "", text or "").split())
+
+
+def clip_title(ai):
+    """The clip's title: the first platform title that isn't empty (TikTok's, normally)."""
+    return next((p.get("title") for p in ai.get("platforms", {}).values() if p.get("title")), "")
+
+
 def _ass_time(t):
     cs = max(0, round(t * 100))
     return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
@@ -93,7 +107,7 @@ def safe_color(c):
     return c if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) else "#ff7a1a"
 
 
-def ass(caps, t0, t1, color, size, use_censor):
+def ass(caps, t0, t1, color, size, use_censor, title="", frame="fit"):
     """An ASS subtitle file for the clip [t0, t1]. One line per spoken word, with that word in the accent color."""
     px = SIZES.get(size, SIZES["M"])
     hi = _ass_color(safe_color(color))
@@ -107,6 +121,12 @@ def ass(caps, t0, t1, color, size, use_censor):
         f"{round(px * 0.07)},0,5,{MARGIN_X},{MARGIN_X},0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
+    title = overlay_title(title)
+    if title:  # the whole clip, same look as the subtitles
+        words = " ".join(_esc({"w": w, "c": censor(w)}, use_censor) for w in title.split())
+        y = FRAMES.get(frame, FRAMES["fit"])[1]
+        lines.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(t1 - t0)},Default,,0,0,0,,"
+                     f"{{\\an5\\pos(540,{y})\\fs{TITLE_PX}\\bord{round(TITLE_PX * 0.07)}}}{words}")
     for cap in caps:
         ws = cap["words"]
         for i in range(len(ws)):
