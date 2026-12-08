@@ -102,6 +102,13 @@ Very little coding experience. Explain in plain English, say exactly what to cli
 | Version 1.0.0 only has the old banner, so it can't update itself: 1.0.1 has to be installed by hand once. | |
 | Subtitle fixes: "Edit subtitles" on each card lists the clip's caption lines as text boxes. Fixes are stored per clip in `candidates.sub_edits` as {caption start time: text}; `pipeline.clip_captions` applies them for both the preview and the export. Same word count keeps each word's timing; otherwise the words share the line's time. An empty line removes it; "Undo all my subtitle fixes" clears them. Fixes are censored like heard words. | Spec's optional Stage 2 item. A list is easier than clicking words in a moving video; clicking a line jumps the preview there. Keyed by start time so trims keep them; changing the speaker makes new lines, so old fixes stop matching. |
 
+## Next update (not released; see FEATURES.md, release only when the owner says)
+
+| Decision | Why |
+| --- | --- |
+| Per-clip volume 0-200% (`candidates.volume`, NULL = 100%). The export applies it after the track mix and before the 0.95 limiter; the preview plays through a Web Audio gain node so it can go above 100% too. Saved when the slider is let go. | Owner: one slider for both preview and export. |
+| Outro music filter waits for a sample from the owner's friend | Gemini can't hear audio (only transcript text is sent), and the owner's outro is instrumental, so it needs a local music detector tuned on a real recording. |
+
 ## Layout
 
 ```

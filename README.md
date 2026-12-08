@@ -57,6 +57,7 @@ and builds the screens.
    background, subtitles, watermark). Click a video to play the clip.
    - Drag the orange handles to trim (clips stay 15 to 30 seconds).
    - Change the subtitle highlight color, size, or the swear-word censor in the bar above the clips. Previews update instantly.
+   - Drag **Volume** to make a clip quieter or louder (up to 200%). The preview and the exported clip both change.
    - If you recorded Mic and Discord on separate tracks, pick whose words become subtitles on each clip.
    - Click **Edit subtitles** to fix a misheard line: type the fix and click outside the box (or press Enter).
      Clear a line to remove it. **Undo all my subtitle fixes** brings back what was heard.

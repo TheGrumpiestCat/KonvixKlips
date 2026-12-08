@@ -55,7 +55,7 @@ def _watermark_filter(st):
     return f"[1:v]scale={W * size // 100}:-1,format=rgba,colorchannelmixer=aa={alpha}[wm]", f"overlay={x}:{y}"
 
 
-def build_args(src, tracks, start, end, fps, ass_name, wm_settings, out):
+def build_args(src, tracks, start, end, fps, ass_name, wm_settings, out, volume=1.0):
     """The ffmpeg command. The background is blurred at quarter size, which looks the same and is much faster."""
     graph = [
         f"[0:v]fps={fps},split=2[a][b]",
@@ -74,7 +74,7 @@ def build_args(src, tracks, start, end, fps, ass_name, wm_settings, out):
     ins = "".join(f"[0:a:{t['index']}]volume={VOLUME[t['label']]}[t{t['index']}];" for t in tracks)
     mix = "".join(f"[t{t['index']}]" for t in tracks)
     if tracks:
-        graph.append(f"{ins}{mix}amix=inputs={len(tracks)}:normalize=0,alimiter=limit=0.95,aresample=48000[aout]")
+        graph.append(f"{ins}{mix}amix=inputs={len(tracks)}:normalize=0,volume={volume:g},alimiter=limit=0.95,aresample=48000[aout]")
     args = [FFMPEG, "-nostdin", "-v", "error", "-y", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", src]
     if wm_settings:
         args += ["-i", str(settings.WATERMARK)]
@@ -101,7 +101,8 @@ def export_clip(job, s, c, info, st, watermark, folder):
     fps = min(30, info["fps"] or 30)
     try:
         error = media.run_with_progress(
-            job, build_args(s["path"], s["tracks"], start, end, fps, ass_file.name, st if watermark else None, part),
+            job, build_args(s["path"], s["tracks"], start, end, fps, ass_file.name, st if watermark else None, part,
+                       c["volume"] if c["volume"] is not None else 1.0),
             end - start, cwd=TEMP)
         if error is not None:
             raise UserError(f"Exporting '{out.name}' failed. (ffmpeg: {error})")

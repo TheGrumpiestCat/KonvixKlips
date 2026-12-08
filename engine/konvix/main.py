@@ -341,6 +341,7 @@ def _clip_out(s, c):
             "peak": c["peak"], "start": c["clip_start"], "end": c["clip_end"], "preview_start": lo,
             "preview_end": hi, "reason": ai.get("reason", ""), "judged_by": ai.get("source", ""),"platforms": ai.get("platforms", {}),
             "status": c["status"], "speaker": c["speaker"] or "everyone",
+            "volume": c["volume"] if c["volume"] is not None else 1.0,
             # file name only: full paths stay in the engine
             "exported": Path(c["export_path"]).name if c["export_path"] and Path(c["export_path"]).exists() else None}
 
@@ -395,6 +396,11 @@ def update_clip(cid: int, body: dict):
         else:
             edits[key] = " ".join(text.split())
         db.x("UPDATE candidates SET sub_edits=? WHERE id=?", json.dumps(edits), cid)
+    if "volume" in body:
+        v = body["volume"]
+        if not isinstance(v, (int, float)) or not 0 <= v <= 2:
+            raise UserError("Volume has to be between 0% and 200%.")
+        db.x("UPDATE candidates SET volume=? WHERE id=?", round(v, 2), cid)
     if body.get("subtitle_reset"):
         db.x("UPDATE candidates SET sub_edits=NULL WHERE id=?", cid)
     return _clip_out(s, _get_clip(cid))

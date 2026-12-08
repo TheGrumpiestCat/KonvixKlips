@@ -21,12 +21,21 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
   const [copied, setCopied] = useState('')
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
+  const [volume, setVolume] = useState(clip.volume)
+  const audio = useRef(null) // the preview's sound goes through a gain node so it can go above 100%, like the export
   const t0 = clip.preview_start // the preview file starts here in the original recording
   const endRef = useRef(end)
   endRef.current = end // the play loop reads this, so dragging the end handle while playing takes effect
 
   const loadCaptions = () => api(`/clips/${clip.id}/subtitles`).then(r => setCaptions(r.captions), e => setError(e))
   useEffect(() => { setCaptions(null); loadCaptions() }, [clip.id, clip.speaker])
+
+  useEffect(() => () => audio.current?.ctx.close(), [])
+
+  function setGain(v) {
+    setVolume(v)
+    if (audio.current) audio.current.gain.gain.value = v
+  }
 
   async function fixSubtitle(patch) {
     await save(patch)
@@ -58,6 +67,14 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
     const v = fg.current
     if (!v.paused) { v.pause(); bg.current?.pause(); return }
     if (v.currentTime + t0 < start || v.currentTime + t0 >= end - 0.1) seek(start)
+    if (!audio.current) {  // made on the first click: browsers only allow sound after one
+      const ctx = new AudioContext()
+      const gain = ctx.createGain()
+      ctx.createMediaElementSource(v).connect(gain).connect(ctx.destination)
+      audio.current = { ctx, gain }
+    }
+    audio.current.gain.gain.value = volume
+    audio.current.ctx.resume()
     v.play().then(() => { bg.current?.play(); requestAnimationFrame(tick) })
   }
 
@@ -115,6 +132,11 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
       {clip.reason && <p className="reason">{clip.reason}</p>}
       <p className="judged">{clip.judged_by === 'gemini' ? '✓ Judged by Gemini'
         : '⚠ Keywords only (Gemini was unavailable for this one)'}</p>
+
+      <label className="field">Volume {Math.round(volume * 100)}%
+        <input type="range" min="0" max="2" step="0.05" value={volume} onChange={e => setGain(Number(e.target.value))}
+          onPointerUp={() => save({ volume })} onKeyUp={() => save({ volume })} />
+      </label>
 
       {canPickSpeaker && <label className="field">Subtitles from
         <select value={clip.speaker} onChange={e => save({ speaker: e.target.value })}>

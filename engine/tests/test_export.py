@@ -67,3 +67,10 @@ def test_subtitle_fixes():
     ws = more[0]["words"]
     assert len(ws) == 4 and ws[0]["s"] == 1.0 and ws[-1]["e"] == 1.6 and ws[-1]["c"] == "f***"
     assert [c["key"] for c in subtitles.edit(caps, {k2: ""})] == [k1]  # empty removes the caption
+
+
+def test_clip_volume_goes_before_the_limiter():
+    tracks = [{"index": 0, "label": "game"}, {"index": 1, "label": "mic"}]
+    graph = export.build_args("in.mkv", tracks, 10, 25, 30, "s.ass", None, "out.mp4", 1.5)
+    graph = graph[graph.index("-filter_complex") + 1]
+    assert "normalize=0,volume=1.5,alimiter=limit=0.95" in graph
