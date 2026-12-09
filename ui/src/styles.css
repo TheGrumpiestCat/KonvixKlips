@@ -35,7 +35,11 @@ code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
 .lib-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 8px 0 0; }
 .btn.danger { color: #ff6b6b; }
 .notes { margin: 8px 0 0; padding-left: 22px; line-height: 1.6; }
-.notes-head { margin: 24px 4px 12px; }
+.notes-head, .lib-head { margin: 24px 4px 12px; }
+.rec-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.rec-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rec-list li > b, .rec-list li > a { flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-list .row { margin: 0 0 0 auto; }
 main { max-width: 1400px; margin: 0 auto; padding: 24px 16px; }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-bottom: 18px; }
@@ -171,3 +175,57 @@ input[type=color] { padding: 2px; width: 46px; height: 36px; cursor: pointer; }
 .sub-line input { width: 100%; }
 .frame .zoom { position: absolute; left: 0; width: 100%; overflow: hidden; }
 .frame .zoom video { inset: auto; top: 50%; height: auto; transform: translateY(-50%); }
+
+/* ---------- motion: short, soft, and off when Windows' "Animation effects" is off ---------- */
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes slide-down { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes shimmer { to { background-position: 40px 0; } }
+@keyframes pulse { 50% { box-shadow: 0 0 22px rgba(255, 122, 26, 0.9); transform: scale(1.15); } }
+@keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.12); } }
+@keyframes spark { to { transform: rotate(var(--a)) translateY(-70px); opacity: 0; } }
+@keyframes glow-breathe { 50% { box-shadow: 0 0 28px rgba(255, 90, 40, 0.45); } }
+
+.page { animation: page-in 0.32s ease-out both; }
+.rise { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(min(var(--i, 0), 12) * 45ms); }
+.banner, .errorbox, .sub-edit, .exported { animation: slide-down 0.3s ease-out both; }
+.panel, .card, .choice, .sessions a, .btn, .nav a, .stepper li, .tabs button {
+  transition: background-color 0.2s, border-color 0.2s, box-shadow 0.25s, color 0.2s, opacity 0.25s, transform 0.15s; }
+.btn:hover:not(:disabled), .choice:hover { transform: translateY(-1px); }
+.btn:active:not(:disabled), .choice:active { transform: translateY(0) scale(0.97); }
+.card:hover { border-color: #3a3a46; }
+.card.approved { animation: glow-breathe 2.4s ease-in-out infinite; }
+.sessions li { animation: rise 0.4s ease-out both; }
+.sessions li:nth-child(n) { animation-delay: calc(min(var(--i, 0), 12) * 40ms); }
+.nav a { position: relative; padding-bottom: 4px; }
+.nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; border-radius: 2px;
+  background: var(--orange); box-shadow: var(--glow); transform: scaleX(0); transition: transform 0.25s ease-out; }
+.nav a.on::after { transform: scaleX(1); }
+.step-body { animation: page-in 0.28s ease-out both; }
+
+/* progress bars move: moving stripes while working */
+.progress div { position: relative; transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16) 0 10px, transparent 10px 20px),
+    linear-gradient(90deg, var(--red), var(--orange));
+  background-size: 40px 40px, 100% 100%; animation: shimmer 0.8s linear infinite; }
+
+/* export: one dot per clip, filled as each finishes; the current one pulses */
+.clip-dots { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 6px; padding: 0; list-style: none; }
+.clip-dots li { width: 34px; height: 54px; border-radius: 7px; border: 2px solid var(--line); background: var(--panel-2);
+  transition: background 0.4s, border-color 0.4s; }
+.clip-dots li.done { background: linear-gradient(180deg, var(--orange), var(--red)); border-color: var(--orange); animation: pop 0.4s ease-out; }
+.clip-dots li.now { border-color: var(--orange); animation: pulse 1.2s ease-in-out infinite; }
+
+/* export finished */
+.celebrate { position: relative; text-align: center; padding: 26px 18px; animation: rise 0.45s ease-out both; }
+.celebrate .tick { position: relative; display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: 50%;
+  font-size: 38px; font-weight: 900; color: #111; background: linear-gradient(135deg, var(--orange), var(--red));
+  box-shadow: var(--glow); animation: pop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1.4) both; }
+.celebrate .tick i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%;
+  background: var(--orange); transform: rotate(var(--a)); animation: spark 0.8s ease-out 0.15s both; }
+.celebrate h2 { margin: 14px 0 6px; }
+.celebrate .row { justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

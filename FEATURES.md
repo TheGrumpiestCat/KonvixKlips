@@ -15,6 +15,15 @@ build.bat, push, or publish) until the owner says so.**
 - [x] **Patch notes tab** (built 2026-12-08): "Patch notes" at the top lists what changed in each version. After an
   update it starts with "New since <the version you had>", so someone coming from 1.0.1 sees more than someone
   coming from 1.0.2. New releases need an entry in `ui/src/patchNotes.js`.
+- [x] **Library sections** (built 2026-12-08): **Exported clips** and **Recordings**. Recordings lists scanned
+  recordings (Show in folder, open the session) and videos in the Downloads folder that haven't been scanned yet,
+  with **Scan it** (opens New session with that video).
+- [x] **Missing recordings are removed** (built 2026-12-08): when a recording was moved or deleted, its session,
+  found moments, transcripts, previews and extracted audio are deleted (at start-up and when the Library opens).
+  Exported clips stay. If the recording's whole folder is missing (an unplugged drive), nothing is removed.
+- [x] **Animations** (built 2026-12-08): pages fade in, cards and lists slide in one after another, buttons and the
+  tabs move smoothly, progress bars have moving stripes. Exporting shows one tile per clip that fills in as each
+  finishes, then a "ready!" screen with a pop and sparks. All off when Windows' "Animation effects" is off.
 
 ## In 1.0.3 (1.0.2 was built but never published, so its features ship here)
 

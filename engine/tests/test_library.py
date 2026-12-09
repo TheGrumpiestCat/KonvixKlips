@@ -23,3 +23,28 @@ def test_idle_unload_frees_models():
     transcribe.unload()
     screen.unload()
     assert transcribe._model is None and transcribe._model_name is None and screen._ocr is None
+
+
+def test_purge_removes_moved_recordings_but_keeps_exports_and_unplugged_drives(tmp_path, monkeypatch):
+    from konvix import db, media
+    monkeypatch.setattr(db, "DATA", tmp_path)
+    monkeypatch.setattr(db._local, "c", None, raising=False)
+    monkeypatch.setattr(media, "TEMP", tmp_path / "temp")
+    db.init()
+    here, moved = tmp_path / "here.mkv", tmp_path / "moved.mkv"
+    here.write_bytes(b"x")
+    unplugged = tmp_path / "no-such-drive" / "rec.mkv"
+    for path in (here, moved, unplugged):
+        db.x("INSERT INTO sessions(name, path, tracks, status) VALUES (?,?,'[]','done')", path.name, str(path))
+    gone = db.one("SELECT id FROM sessions WHERE path=?", str(moved))["id"]
+    db.x("INSERT INTO candidates(session_id, export_path) VALUES (?, 'C:/clips/a.mp4')", gone)
+    db.x("INSERT INTO candidates(session_id) VALUES (?)", gone)
+    db.x("INSERT INTO transcripts VALUES (?, 0, 0, 1, 'small', '[]')", gone)
+    (tmp_path / "temp" / f"session{gone}").mkdir(parents=True)
+
+    library.purge_missing()
+
+    assert {s["name"] for s in db.q("SELECT name FROM sessions")} == {"here.mkv", "rec.mkv"}
+    assert db.q("SELECT session_id, export_path FROM candidates") == [{"session_id": None, "export_path": "C:/clips/a.mp4"}]
+    assert not db.q("SELECT 1 FROM transcripts") and not (tmp_path / "temp" / f"session{gone}").exists()
+    db.conn().close()

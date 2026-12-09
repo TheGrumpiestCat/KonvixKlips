@@ -69,7 +69,7 @@ export default function App() {
           Not now</button>}
         <ErrorMsg error={updateError} step="Updating" />
       </div>}
-      <main>{page}</main>
+      <main><div className="page" key={route.split('/').slice(0, 2).join('/') || '#'}>{page}</div></main>
     </>
   )
 }

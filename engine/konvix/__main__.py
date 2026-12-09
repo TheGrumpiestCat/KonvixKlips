@@ -35,10 +35,11 @@ def main():
         update.note_upgrade()
     import uvicorn
 
-    from . import cleanup, db, jobs, tray
+    from . import cleanup, db, jobs, library, tray
     from .main import app
 
     db.init()
+    library.purge_missing()
     cleanup.clean(older_than=cleanup.KEEP_DAYS)
     jobs.start()
     update.start()

@@ -41,10 +41,16 @@ function NewSession() {
     } catch (e) { setError(e) }
   }
 
-  async function load(path) {
+  // "Scan it" in the Library hands over a downloaded video's file name
+  useEffect(() => {
+    const name = sessionStorage.getItem('scanDownload')
+    if (name) { sessionStorage.removeItem('scanDownload'); load({ download: name }) }
+  }, [])
+
+  async function load(path) {  // a full path, or {download: file name}
     setBusy(true); setError('')
     try {
-      const i = await api('/probe', { method: 'POST', body: { path } })
+      const i = await api('/probe', { method: 'POST', body: typeof path === 'string' ? { path } : path })
       setInfo(i)
       setLabels(Object.fromEntries(i.tracks.map(t => [t.index, i.tracks.length === 1 ? 'mixed' : guessLabel(t)])))
     } catch (e) { setError(e) }
@@ -70,6 +76,7 @@ function NewSession() {
           <li key={s} className={step === i + 1 ? 'on' : step > i + 1 ? 'done' : ''}>{s}</li>)}
       </ol>
 
+      <div className="step-body" key={step}>
       {step === 1 && <>
         <button className="btn big" onClick={choose} disabled={busy}>{busy ? 'Reading…' : 'Choose a recording…'}</button>
         <p className="note">Use your own recordings. KonvixKlips only reads the file where it is; it never copies it.</p>
@@ -108,6 +115,7 @@ function NewSession() {
         <div className="scale"><span>Only the best</span><span>Balanced</span><span>Catch everything</span></div>
         <p className="muted">Scanning runs in the background. You can close this tab and come back later.</p>
       </>}
+      </div>
 
       <ErrorMsg error={error} step="Starting a new session" />
       <div className="row">
@@ -209,7 +217,7 @@ function Sessions() {
     <section className="panel">
       <h2>Your sessions</h2>
       <ul className="sessions">
-        {list.map(s => <li key={s.id}><a href={'#/review/' + s.id}>
+        {list.map((s, i) => <li key={s.id} style={{ '--i': i }}><a href={'#/review/' + s.id}>
           <b>{s.name}</b><span>{s.game}</span><span>{s.created.slice(0, 10)}</span>
           <span className="muted">{s.clip_count} clips · {s.approved_count} approved · {s.exported_count} exported</span>
           {s.missing && <span className="status failed" title="The recording was moved, renamed or deleted">Recording missing</span>}

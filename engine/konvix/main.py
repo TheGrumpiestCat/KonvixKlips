@@ -134,6 +134,8 @@ def pick(body: dict):
 
 @app.post("/api/probe")
 def probe(body: dict):
+    if "download" in body:  # "Scan it" in the Library sends a file name from the Downloads folder
+        return media.probe(str(library.download_path(body["download"])))
     return media.probe(body.get("path", ""))
 
 
@@ -437,7 +439,20 @@ def clip_subtitles(cid: int):
 
 @app.get("/api/library")
 def library_list():
-    return library.clips()
+    recordings, downloads = library.recordings()  # also removes sessions whose recording is gone
+    return {"clips": library.clips(), "recordings": recordings, "downloads": downloads}
+
+
+@app.post("/api/library/recordings/{sid}/show")
+def library_show_recording(sid: int):
+    library.reveal(library.recording_path(sid))
+    return {"ok": True}
+
+
+@app.post("/api/library/downloads/show")
+def library_show_download(body: dict):
+    library.reveal(library.download_path(body.get("name")))
+    return {"ok": True}
 
 
 @app.get("/api/library/{cid}/video")

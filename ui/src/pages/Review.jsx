@@ -12,6 +12,7 @@ export default function Review({ id, settings, setSettings }) {
   const [showAll, setShowAll] = useState(false)
   const [watermark, setWatermark] = useState(settings.watermark_on && settings.has_watermark)
   const [error, setError] = useState('')
+  const [cheer, setCheer] = useState(false) // an export just finished
 
   const loadClips = useCallback(all =>
     api(`/sessions/${id}/clips?show_all=${all}`).then(setClips, e => setError(e)), [id])
@@ -26,7 +27,10 @@ export default function Review({ id, settings, setSettings }) {
     es.onmessage = e => {
       const p = JSON.parse(e.data)
       setS(old => ({ ...old, ...p }))
-      if (!ACTIVE.includes(p.status)) { es.close(); api(`/sessions/${id}`).then(setS) }
+      if (!ACTIVE.includes(p.status)) {
+        es.close(); api(`/sessions/${id}`).then(setS)
+        if (p.status === 'done' && p.job === 'export') { setCheer(true); loadClips(showAll) }
+      }
     }
     return () => es.close()
   }, [id, active])
@@ -52,6 +56,8 @@ export default function Review({ id, settings, setSettings }) {
 
   if (!s) return error ? <ErrorMsg error={error} step="Opening a session" /> : <p className="muted">Loading…</p>
   const exporting = s.job === 'export'
+  const m = /clip (\d+) of (\d+)/.exec(s.phase || '') // "Exporting clip 2 of 5"
+  const dots = m && { at: Number(m[1]), of: Number(m[2]) }
   const approved = clips ? clips.clips.filter(c => c.status === 'approved').length : 0
   const labels = s.tracks.map(t => t.label)
   const canPickSpeaker = labels.includes('mic') && labels.includes('discord')
@@ -71,6 +77,9 @@ export default function Review({ id, settings, setSettings }) {
 
         {active && <div className="progress-wrap">
           <p><b>{s.phase}</b> {Math.round(s.progress * 100)}%</p>
+          {exporting && dots && <ul className="clip-dots" aria-hidden="true">
+            {Array.from({ length: dots.of }, (_, k) => <li key={k} className={k < dots.at - 1 ? 'done' : k === dots.at - 1 ? 'now' : ''} />)}
+          </ul>}
           <div className="progress" role="progressbar" aria-valuenow={Math.round(s.progress * 100)} aria-valuemin="0" aria-valuemax="100">
             <div style={{ width: `${s.progress * 100}%` }} />
           </div>
@@ -103,6 +112,17 @@ export default function Review({ id, settings, setSettings }) {
       </div>}
       {showClips && s.speech_note && <div className="banner" role="status"><p>{s.speech_note}</p></div>}
 
+      {cheer && <section className="panel celebrate" role="status">
+        <span className="tick">✓{Array.from({ length: 10 }, (_, k) => <i key={k} style={{ '--a': `${k * 36}deg` }} />)}</span>
+        <h2>{approved === 1 ? 'Your clip is' : `${approved} clips are`} ready!</h2>
+        <p className="muted">They're in your export folder and in the Library.</p>
+        <div className="row tight">
+          <a className="btn" href="#/library">See them in the Library</a>
+          <button className="btn ghost" onClick={() => api('/open-export-folder', { method: 'POST' })}>Open export folder</button>
+          <button className="btn ghost" onClick={() => setCheer(false)}>Close</button>
+        </div>
+      </section>}
+
       <ErrorMsg error={error} step="Reviewing clips" />
 
       {showClips && <>
@@ -121,7 +141,7 @@ export default function Review({ id, settings, setSettings }) {
         {clips.total === 0 && <p className="panel">No moments stood out. Start a new session with the slider closer to
           “Catch everything”.</p>}
         <div className="grid">
-          {clips.clips.map(c => <ClipCard key={c.id} clip={c} settings={settings} watermark={watermark}
+          {clips.clips.map((c, i) => <ClipCard key={c.id} index={i} clip={c} settings={settings} watermark={watermark}
             canPickSpeaker={canPickSpeaker}
             onChange={nc => setClips(cs => ({ ...cs, clips: cs.clips.map(x => (x.id === nc.id ? nc : x)) }))} />)}
         </div>

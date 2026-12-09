@@ -9,7 +9,7 @@ const SPEAKERS = [['everyone', 'Everyone'], ['mic', 'Mic only'], ['discord', 'Di
 
 // One clip: a 9:16 preview laid out like the export (blurred background, gameplay in the middle,
 // live subtitles, watermark), trim handles, titles, and approve/skip.
-export default function ClipCard({ clip, onChange, settings, watermark, canPickSpeaker }) {
+export default function ClipCard({ clip, onChange, settings, watermark, canPickSpeaker, index = 0 }) {
   const fg = useRef(null)
   const bg = useRef(null)
   const zoom = useRef(null) // split screen's close-up
@@ -95,7 +95,7 @@ export default function ClipCard({ clip, onChange, settings, watermark, canPickS
   const gh = (FRAMES[layout] || FRAMES.fit)[0] // gameplay height on the 1080x1920 frame; null = fit the width
 
   return (
-    <article className={'card ' + clip.status}>
+    <article className={'card rise ' + clip.status} style={{ '--i': index }}>
       <div className="frame" onClick={play}>
         <video ref={bg} src={src} muted playsInline preload="metadata" className="bg" aria-hidden="true" tabIndex="-1" />
         <video ref={fg} src={src} playsInline preload="metadata" className="fg" style={split ? {

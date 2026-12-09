@@ -6,7 +6,7 @@ export default function PatchNotes({ settings }) {
   const shown = NOTES.filter(n => !newer(n.version, settings.version))
   const fresh = from ? shown.filter(n => newer(n.version, from)) : []
   const older = shown.filter(n => !fresh.includes(n))
-  const list = items => items.map(n => <section key={n.version} className="panel">
+  const list = items => items.map((n, i) => <section key={n.version} className="panel rise" style={{ '--i': i }}>
     <h2>Version {n.version}{n.version === settings.version && ' (you have this one)'}</h2>
     <ul className="notes">{n.notes.map(t => <li key={t}>{t}</li>)}</ul>
   </section>)
