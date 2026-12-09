@@ -4,7 +4,7 @@ The full design is in `SPEC.md`. This file records the decisions made while buil
 
 ## Current stage
 
-**All 4 stages are done and confirmed.** v1.0.0 released on GitHub 2026-12-04. v1.0.1 (icon, auto-update, subtitle fixes) released 2026-12-07. v1.0.2 (volume, tray icon, title on video, gameplay size, split screen) was built but never published; it all ships in v1.0.3 with the Library tab, timeline seeking and the memory fixes (built 2026-12-07). Next features are collected in FEATURES.md; release only when the owner says. Owner: small Stage 2 refinements can come later.
+**All 4 stages are done and confirmed.** v1.0.0 released on GitHub 2026-12-04. v1.0.1 (icon, auto-update, subtitle fixes) released 2026-12-07. v1.0.2 (volume, tray icon, title on video, gameplay size, split screen) was built but never published; it all ships in v1.0.3 with the Library tab, timeline seeking and the memory fixes (released 2026-12-07). v1.0.4 (patch notes, Library sections, missing-recording purge, animations, loading screen, For Honor, Windows tuning and security) built 2026-12-08. Next features are collected in FEATURES.md; release only when the owner says. Owner: small Stage 2 refinements can come later.
 Built: Library, settings transfer, error reports, resume, update check, installer. Pushed to github.com/TheGrumpiestCat/KonvixKlips; releases v1.0.0 and v1.0.1 have the installers.
 
 ## The owner
