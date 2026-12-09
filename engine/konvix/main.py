@@ -15,8 +15,23 @@ from .jobs import UserError
 from .paths import PORT, UI_DIST
 
 log = logging.getLogger("konvix")
-app = FastAPI(title="KonvixKlips")
+app = FastAPI(title="KonvixKlips", docs_url=None, redoc_url=None, openapi_url=None)  # no API browser to poke at
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}", "127.0.0.1:5173", "localhost:5173"}  # 5173 = UI dev server
+
+
+# The page may only load its own files and talk to this engine; nothing may frame it. Inline styles are needed for
+# React's style={...}. Links to GitHub still open (CSP doesn't limit following links).
+SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                               "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; "
+                               "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), usb=(), payment=()",
+}
 
 
 @app.middleware("http")
@@ -27,7 +42,10 @@ async def only_this_app(request: Request, call_next):
             origin and origin.split("://", 1)[-1] not in ALLOWED_HOSTS):
         return JSONResponse({"detail": "Forbidden"}, status_code=403)
     response = await call_next(request)
-    if not request.url.path.startswith("/api"):
+    response.headers.update(SECURITY_HEADERS)
+    if request.url.path.startswith("/assets/"):  # built files have a hash in their name; a new build = new names
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif not request.url.path.startswith("/api"):
         response.headers["Cache-Control"] = "no-cache"  # always check for a newer UI after an update
     return response
 
@@ -312,6 +330,8 @@ def open_export_folder():
 
 @app.post("/api/watermark")
 async def upload_watermark(request: Request):
+    if int(request.headers.get("content-length") or 0) > settings.MAX_WATERMARK:  # refuse before reading it all
+        raise UserError("That image is too big. Use a PNG under 5 MB.")
     data = await request.body()
     if len(data) > settings.MAX_WATERMARK:
         raise UserError("That image is too big. Use a PNG under 5 MB.")

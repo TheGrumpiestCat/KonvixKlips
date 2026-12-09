@@ -28,6 +28,7 @@ def conn():
         c = sqlite3.connect(DATA / "konvix.db", timeout=30, isolation_level=None)  # autocommit
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA journal_mode=WAL")
+        c.execute("PRAGMA synchronous=NORMAL")  # SQLite's advice for WAL: much faster saves, never corrupts
         _local.c = c
     return c
 

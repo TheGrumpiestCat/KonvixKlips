@@ -27,6 +27,14 @@ build.bat, push, or publish) until the owner says so.**
 - [x] **Loading screen** (built 2026-12-08): when the app opens, the K icon pops in over a dark orange glow with
   "KonvixKlips" and a glowing loading bar (about 1.3 s, longer only if the engine is slow), then fades into the page.
   Shown once per browser tab, so refreshing doesn't show it again.
+- [x] **Windows 11 tuning and security** (2026-12-08): the engine (and every ffmpeg it starts) runs at below-normal
+  priority, so games stay smooth during a scan or export; Whisper uses the physical core count (6 on the owner's
+  Ryzen 5 9600X instead of 10, measured slightly faster); the file picker is DPI-aware (sharp at 125%+ scaling);
+  SQLite uses `synchronous=NORMAL` (SQLite's advice for WAL); built UI files are cached for good, the page is
+  re-checked. Security: Content-Security-Policy and other security headers, no `/docs` or `/openapi.json`, no
+  Server header, watermark uploads over 5 MB refused before being read.
+  Not done, on purpose: GPU (NVENC/AMF/QSV) export (needs per-card quality tuning, and the 15-30 s clips are
+  already quick on the CPU), Windows "Efficiency mode" (it would also slow scans when the PC is idle).
 
 ## In 1.0.3 (1.0.2 was built but never published, so its features ship here)
 

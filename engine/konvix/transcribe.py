@@ -12,6 +12,23 @@ from .paths import MODELS
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
+def physical_cores():
+    """Physical CPU cores. os.cpu_count() counts each core twice on CPUs with SMT/Hyper-Threading, and Whisper is
+    slower with more threads than physical cores (measured on a 6-core Ryzen: 6 threads beat 10)."""
+    try:
+        import ctypes
+        k, size = ctypes.windll.kernel32, ctypes.c_ulong(0)
+        k.GetLogicalProcessorInformation(None, ctypes.byref(size))
+        buf = ctypes.create_string_buffer(size.value)
+        if not k.GetLogicalProcessorInformation(buf, ctypes.byref(size)):
+            return None
+        ptr = ctypes.sizeof(ctypes.c_void_p)  # each entry: ProcessorMask (pointer size), Relationship (4 bytes), ...
+        step = 32 if ptr == 8 else 24
+        return sum(buf.raw[i + ptr] == 0 for i in range(0, size.value, step)) or None  # 0 = RelationProcessorCore
+    except (AttributeError, OSError):
+        return None
+
+
 _model = None
 _model_name = None
 _lock = threading.Lock()  # one transcription at a time: the scan and the subtitle preview can both ask
@@ -22,7 +39,7 @@ def _get_model(name):
     if _model is None or _model_name != name:
         from faster_whisper import WhisperModel  # slow import, so only when needed
         opts = dict(device="cpu", compute_type="int8", download_root=str(MODELS),
-                    cpu_threads=max(1, (os.cpu_count() or 4) - 2))
+                    cpu_threads=physical_cores() or max(1, (os.cpu_count() or 4) // 2))
         try:
             _model = WhisperModel(name, local_files_only=True, **opts)  # already on this PC: no internet needed
         except Exception:  # not downloaded yet (the library raises different errors for this)
