@@ -6,6 +6,7 @@ export const NOTES = [
       'New Patch notes tab: see what changed in each version, and everything that\'s new since the version you updated from.',
       'The Library now has two parts: Exported clips, and Recordings (scanned recordings plus downloaded videos you haven\'t scanned yet, with a Scan it button).',
       'Recordings that were moved or deleted are removed from the Library with their leftovers, to save space. Exported clips always stay.',
+      'A short loading screen with the KonvixKlips logo when the app opens.',
       'Smooth animations all over: pages fade in, clips slide in, and exporting shows each clip filling in, with a finish screen when they\'re ready.',
     ],
   },

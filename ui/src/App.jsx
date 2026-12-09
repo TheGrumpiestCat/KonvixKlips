@@ -14,6 +14,20 @@ export default function App() {
   const [error, setError] = useState('')
   const [update, setUpdate] = useState({})
   const [updateError, setUpdateError] = useState('')
+  // Start-up splash: once per browser tab, at least 1.3 s, and until the settings are in. 'out' = fading away.
+  const [splash, setSplash] = useState(sessionStorage.getItem('booted') ? null : 'on')
+  const [minDone, setMinDone] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setMinDone(true), 1300); return () => clearTimeout(t) }, [])
+  useEffect(() => {
+    if (splash !== 'on' || !minDone || !(settings || error)) return
+    sessionStorage.setItem('booted', '1')
+    setSplash('out')
+  }, [splash, minDone, settings, error])
+  useEffect(() => {  // remove it once the fade is done
+    if (splash !== 'out') return
+    const t = setTimeout(() => setSplash(null), 450)
+    return () => clearTimeout(t)
+  }, [splash])
 
   useEffect(() => {
     const onHash = () => setRoute(location.hash)
@@ -43,6 +57,12 @@ export default function App() {
 
   return (
     <>
+      {splash && <div className={'splash ' + splash} role="status" aria-label="KonvixKlips is starting">
+        <img src="/favicon.png" alt="" />
+        <div className="logo">Konvix<span>Klips</span></div>
+        <div className="splash-bar"><div /></div>
+        <p className="muted">Getting your clips ready…</p>
+      </div>}
       <header className="top">
         <a href="#" className="logo">Konvix<span>Klips</span></a>
         <nav className="nav">

@@ -226,6 +226,20 @@ input[type=color] { padding: 2px; width: 46px; height: 36px; cursor: pointer; }
 .celebrate h2 { margin: 14px 0 6px; }
 .celebrate .row { justify-content: center; }
 
+/* start-up splash */
+@keyframes fill { from { width: 0; } to { width: 100%; } }
+@keyframes float { 50% { transform: translateY(-6px); filter: drop-shadow(0 0 22px rgba(255, 90, 40, 0.8)); } }
+.splash { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 14px;
+  background: radial-gradient(circle at 50% 42%, #24140c, var(--bg, #0b0b0e) 60%); transition: opacity 0.45s ease, visibility 0.45s; }
+.splash.out { opacity: 0; visibility: hidden; }
+.splash img { width: 96px; height: 96px; border-radius: 22px; filter: drop-shadow(0 0 14px rgba(255, 90, 40, 0.6));
+  animation: pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.4) both, float 2.2s ease-in-out 0.5s infinite; }
+.splash .logo { font-size: 34px; animation: page-in 0.5s ease-out 0.15s both; }
+.splash-bar { width: 240px; height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.splash-bar div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--red), var(--orange));
+  box-shadow: var(--glow); animation: fill 1.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.splash p { margin: 0; font-size: 14px; animation: page-in 0.5s ease-out 0.3s both; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

@@ -24,6 +24,9 @@ build.bat, push, or publish) until the owner says so.**
 - [x] **Animations** (built 2026-12-08): pages fade in, cards and lists slide in one after another, buttons and the
   tabs move smoothly, progress bars have moving stripes. Exporting shows one tile per clip that fills in as each
   finishes, then a "ready!" screen with a pop and sparks. All off when Windows' "Animation effects" is off.
+- [x] **Loading screen** (built 2026-12-08): when the app opens, the K icon pops in over a dark orange glow with
+  "KonvixKlips" and a glowing loading bar (about 1.3 s, longer only if the engine is slow), then fades into the page.
+  Shown once per browser tab, so refreshing doesn't show it again.
 
 ## In 1.0.3 (1.0.2 was built but never published, so its features ship here)
 
