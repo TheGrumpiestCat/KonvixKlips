@@ -2,6 +2,11 @@
 // Versions newer than the running app are hidden, so the next version's notes can be written early.
 export const NOTES = [
   {
+    version: '1.0.5', notes: [
+      'Checks for updates every time you open the app, instead of once a day, so new versions reach you sooner.',
+    ],
+  },
+  {
     version: '1.0.4', notes: [
       'New Patch notes tab: see what changed in each version, and everything that\'s new since the version you updated from.',
       'The Library now has two parts: Exported clips, and Recordings (scanned recordings plus downloaded videos you haven\'t scanned yet, with a Scan it button).',

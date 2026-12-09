@@ -10,6 +10,11 @@ build.bat, push, or publish) until the owner says so.**
   the app has to detect the music itself (on the PC) and drop those moments. Put the recording (or its last
   few minutes) in `samples/` and say roughly when the music starts, then tune the detector on it.
 
+## Built for the next update (1.0.5)
+
+- [x] **Update check at every launch** (built 2026-12-08): the app asks GitHub for a new version every time it
+  starts (it was at most once a day), so a release downloads at the next start and installs at the one after.
+
 ## In 1.0.4
 
 - [x] **Patch notes tab** (built 2026-12-08): "Patch notes" at the top lists what changed in each version. After an

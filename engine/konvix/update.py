@@ -1,4 +1,4 @@
-"""Updates: at most once a day, ask GitHub for the latest release of the public repo. Only the release list and
+"""Updates: every time the app starts, ask GitHub for the latest release of the public repo. Only the release list and
 the installer are fetched; nothing about the user is sent.
 
 The installed app downloads a newer installer in the background and installs it the next time KonvixKlips starts
@@ -19,7 +19,6 @@ log = logging.getLogger("konvix")
 REPO = "TheGrumpiestCat/KonvixKlips"
 CACHE = DATA / "update.json"
 FOLDER = DATA / "update"
-DAY = 86400
 
 
 def note_upgrade():
@@ -71,13 +70,11 @@ def installer(c=None):
 def check():
     """Runs at start-up in the background. Failures (offline, no release yet) are silent."""
     cache = _load()
-    if time.time() - cache.get("checked", 0) >= DAY:
-        try:
-            cache = {**_fetch(), "checked": time.time()}
-        except Exception as e:  # offline, rate-limited, no releases yet (404): try again tomorrow
-            log.info("Update check skipped: %s", type(e).__name__)
-            cache = {**cache, "checked": time.time()}
+    try:  # every start (owner's choice); one small request, well under GitHub's 60 an hour
+        cache = {**_fetch(), "checked": time.time()}
         CACHE.write_text(json.dumps(cache), "utf-8")
+    except Exception as e:  # offline, rate-limited, no releases yet (404): keep the last answer, try at next start
+        log.info("Update check skipped: %s", type(e).__name__)
     if FROZEN and newer(cache.get("tag")) and _trusted(cache) and "/releases/download/" in cache["url"]:
         try:
             _download(cache)

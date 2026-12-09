@@ -17,7 +17,7 @@ judge it. Your video and audio never leave your computer.
 
 Nothing else is needed: Python, ffmpeg and the downloader are built in.
 
-**Updates:** KonvixKlips updates itself. Once a day it checks GitHub; when a newer version is out it downloads
+**Updates:** KonvixKlips updates itself. Every time it starts it checks GitHub; when a newer version is out it downloads
 it in the background and installs it the next time you start KonvixKlips (a small progress window shows for
 about a minute, then the app opens). A banner also offers **Update now**. Your sessions, clips, settings and key
 are kept. (Version 1.0.0 can't update itself yet: install 1.0.1 by hand once.)
@@ -142,4 +142,4 @@ To try an installer without touching your own KonvixKlips, build a test copy:
 `ISCC /DTest /DAppVersion=1.0.2 installer\KonvixKlips.iss` makes "KonvixKlips Test", which installs, updates and
 uninstalls completely separately.
 
-Within a day, every installed KonvixKlips downloads it and installs it the next time it starts.
+Every installed KonvixKlips (1.0.5 or newer) downloads it the next time it starts and installs it the start after that. Older versions check once a day.

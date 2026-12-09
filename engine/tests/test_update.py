@@ -1,3 +1,4 @@
+import time
 import json
 
 import pytest
@@ -32,3 +33,17 @@ def test_download_rejects_a_changed_installer(tmp_path, monkeypatch):
     assert not list(tmp_path.iterdir())  # wrong checksum: nothing kept
     update._download({**rel, "digest": "sha256:" + hashlib.sha256(data).hexdigest()})
     assert (tmp_path / "KonvixKlips-Setup-9.0.0.exe").read_bytes() == data
+
+
+def test_check_runs_every_start_and_keeps_last_answer_when_offline(tmp_path, monkeypatch):
+    monkeypatch.setattr(update, "CACHE", tmp_path / "update.json")
+    update.CACHE.write_text(json.dumps({"tag": "v1.0.3", "checked": time.time()}), "utf-8")  # checked a minute ago
+    monkeypatch.setattr(update, "_fetch", lambda: {"tag": "v1.0.4", "url": "", "size": 0, "digest": ""})
+    update.check()
+    assert update._load()["tag"] == "v1.0.4"  # no 24-hour wait
+
+    def offline():
+        raise OSError("offline")
+    monkeypatch.setattr(update, "_fetch", offline)
+    update.check()
+    assert update._load()["tag"] == "v1.0.4"
