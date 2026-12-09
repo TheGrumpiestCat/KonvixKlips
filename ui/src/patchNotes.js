@@ -7,6 +7,7 @@ export const NOTES = [
       'The Library now has two parts: Exported clips, and Recordings (scanned recordings plus downloaded videos you haven\'t scanned yet, with a Scan it button).',
       'Recordings that were moved or deleted are removed from the Library with their leftovers, to save space. Exported clips always stay.',
       'A short loading screen with the KonvixKlips logo when the app opens.',
+      'For Honor is now in the game list.',
       'Plays nicer with games: scans and exports step aside when your PC is busy, and still run at full speed when it isn\'t.',
       'Speech recognition uses your CPU\'s real cores, which is a little faster and leaves more room for everything else.',
       'The "Choose a recording" window is sharp on high-resolution screens instead of blurry.',

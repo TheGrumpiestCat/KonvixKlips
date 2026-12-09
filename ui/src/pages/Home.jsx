@@ -3,7 +3,7 @@ import { api, fmt } from '../api.js'
 import ErrorMsg, { CopyReport } from '../components/ErrorMsg.jsx'
 import SettingsPanel from '../components/SettingsPanel.jsx'
 
-const GAMES = ['Fortnite', 'Warzone', 'Apex', 'Rainbow Six Siege', 'Other']
+const GAMES = ['Fortnite', 'Warzone', 'Apex', 'Rainbow Six Siege', 'For Honor', 'Other']
 const LABELS = [['mic', 'Mic (you)'], ['discord', 'Discord (friends)'], ['game', 'Game sound'],
   ['mixed', 'Everything mixed together'], ['none', "Don't use"]]
 

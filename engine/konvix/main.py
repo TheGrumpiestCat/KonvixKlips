@@ -216,7 +216,7 @@ def create_session(body: dict):
         if t["label"] not in ("mic", "discord", "game", "mixed", "none"):
             raise UserError("Unknown track label.")
     sens = max(0, min(100, int(body.get("sensitivity", 50))))
-    game = body.get("game") if body.get("game") in ("Fortnite", "Warzone", "Apex", "Rainbow Six Siege") else "Other"
+    game = body.get("game") if body.get("game") in ("Fortnite", "Warzone", "Apex", "Rainbow Six Siege", "For Honor") else "Other"
     sid = db.x("INSERT INTO sessions(name, path, game, tracks, sensitivity, duration) VALUES (?,?,?,?,?,?)",
                info["name"], info["path"], game, json.dumps(tracks), sens, info["duration"])
     jobs.submit(sid, "scan")

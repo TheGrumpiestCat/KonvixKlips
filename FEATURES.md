@@ -27,6 +27,7 @@ build.bat, push, or publish) until the owner says so.**
 - [x] **Loading screen** (built 2026-12-08): when the app opens, the K icon pops in over a dark orange glow with
   "KonvixKlips" and a glowing loading bar (about 1.3 s, longer only if the engine is slow), then fades into the page.
   Shown once per browser tab, so refreshing doesn't show it again.
+- [x] **For Honor in the game list** (2026-12-08): audio and speech only, like "Other", until there are screenshots to read kills from.
 - [x] **Windows 11 tuning and security** (2026-12-08): the engine (and every ffmpeg it starts) runs at below-normal
   priority, so games stay smooth during a scan or export; Whisper uses the physical core count (6 on the owner's
   Ryzen 5 9600X instead of 10, measured slightly faster); the file picker is DPI-aware (sharp at 125%+ scaling);
