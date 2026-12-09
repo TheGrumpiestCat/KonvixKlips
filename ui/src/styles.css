@@ -34,6 +34,8 @@ code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
 .lib-video { width: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: 10px; }
 .lib-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 8px 0 0; }
 .btn.danger { color: #ff6b6b; }
+.notes { margin: 8px 0 0; padding-left: 22px; line-height: 1.6; }
+.notes-head { margin: 24px 4px 12px; }
 main { max-width: 1400px; margin: 0 auto; padding: 24px 16px; }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-bottom: 18px; }

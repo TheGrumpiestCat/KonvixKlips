@@ -1,0 +1,47 @@
+// What changed in each version, newest first. Add an entry for every release (README "Making a release").
+// Versions newer than the running app are hidden, so the next version's notes can be written early.
+export const NOTES = [
+  {
+    version: '1.0.4', notes: [
+      'New Patch notes tab: see what changed in each version, and everything that\'s new since the version you updated from.',
+    ],
+  },
+  {
+    version: '1.0.3', notes: [
+      'New Library tab: watch every clip you exported, open its folder in File Explorer, or delete it (it goes to the Recycle Bin).',
+      'Click or drag anywhere on a clip\'s timeline to jump to that part.',
+      'Volume slider on each clip (0-200%), for the preview and the exported clip.',
+      'The clip\'s title can be shown on the video, in the subtitle style ("Title on video").',
+      'Gameplay size: Fit, Bigger or Full screen, so the game fills more of the phone.',
+      'Split screen: the whole game at the top and a close-up of the middle below, so nothing is cut off.',
+      'No more black window: KonvixKlips runs as an orange K by the clock. Click it to open the page, right-click to quit.',
+      'Uses less memory while it sits in the background.',
+      'Preview subtitles are now exactly the same size as in the exported clip.',
+      'Updates clean up old files and never install an older version over a newer one.',
+    ],
+  },
+  {
+    version: '1.0.1', notes: [
+      'New app icon.',
+      'Automatic updates: new versions download in the background and install the next time KonvixKlips starts.',
+      'Edit subtitles: fix misheard words or remove lines on any clip.',
+    ],
+  },
+  {
+    version: '1.0.0', notes: [
+      'First release: finds the best moments in your recordings from shouting, talking and game sound.',
+      'Gemini judges each moment and writes titles, captions and hashtags for TikTok, Shorts and Reels.',
+      'Preview, trim and approve clips, then export them as vertical videos with live subtitles and your watermark.',
+      'Paste a link to your own Twitch or YouTube video to download it.',
+      'Reads kills and round wins on screen in Rainbow Six Siege.',
+    ],
+  },
+]
+
+const nums = v => v.split('.').map(Number)
+// a > b for "1.0.10"-style versions
+export const newer = (a, b) => {
+  const x = nums(a), y = nums(b)
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]
+  return false
+}

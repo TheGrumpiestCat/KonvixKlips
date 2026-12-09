@@ -13,13 +13,26 @@ import threading
 import time
 import urllib.request
 
-from .paths import DATA, FROZEN, VERSION
+from .paths import DATA, FROZEN, ROOT, VERSION
 
 log = logging.getLogger("konvix")
 REPO = "TheGrumpiestCat/KonvixKlips"
 CACHE = DATA / "update.json"
 FOLDER = DATA / "update"
 DAY = 86400
+
+
+def note_upgrade():
+    """The installer leaves updated_from.txt (the version it replaced); keep it for the Patch notes tab."""
+    from . import settings
+    f = ROOT / "updated_from.txt"
+    try:
+        old = f.read_text("utf-8").strip()
+        f.unlink()
+    except OSError:
+        return
+    if re.fullmatch(r"\d+\.\d+\.\d+", old):
+        settings.save({"updated_from": old})
 
 
 def newer(tag, current=VERSION):

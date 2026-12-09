@@ -4,9 +4,10 @@ import ErrorMsg from './components/ErrorMsg.jsx'
 import FirstRun from './pages/FirstRun.jsx'
 import Home from './pages/Home.jsx'
 import Library from './pages/Library.jsx'
+import PatchNotes from './pages/PatchNotes.jsx'
 import Review from './pages/Review.jsx'
 
-// Pages are picked from the address bar: #/setup, #/review/12, #/library, or the home page.
+// Pages are picked from the address bar: #/setup, #/review/12, #/library, #/notes, or the home page.
 export default function App() {
   const [route, setRoute] = useState(location.hash)
   const [settings, setSettings] = useState(null)
@@ -37,6 +38,7 @@ export default function App() {
   else if (route.startsWith('#/review/'))
     page = <Review key={route} id={Number(route.split('/')[2])} settings={settings} setSettings={setSettings} />
   else if (route === '#/library') page = <Library />
+  else if (route === '#/notes') page = <PatchNotes settings={settings} />
   else page = <Home settings={settings} setSettings={setSettings} />
 
   return (
@@ -44,8 +46,10 @@ export default function App() {
       <header className="top">
         <a href="#" className="logo">Konvix<span>Klips</span></a>
         <nav className="nav">
-          <a href="#" className={route === '#/library' ? '' : 'on'} aria-current={route === '#/library' ? undefined : 'page'}>Sessions</a>
-          <a href="#/library" className={route === '#/library' ? 'on' : ''} aria-current={route === '#/library' ? 'page' : undefined}>Library</a>
+          {[['#', 'Sessions'], ['#/library', 'Library'], ['#/notes', 'Patch notes']].map(([href, label]) => {
+            const on = href === '#' ? !['#/library', '#/notes'].includes(route) : route === href
+            return <a key={href} href={href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>{label}</a>
+          })}
         </nav>
       </header>
       {update.version && !update.hidden && <div className="banner update" role="status">

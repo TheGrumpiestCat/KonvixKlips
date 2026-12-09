@@ -10,6 +10,12 @@ build.bat, push, or publish) until the owner says so.**
   the app has to detect the music itself (on the PC) and drop those moments. Put the recording (or its last
   few minutes) in `samples/` and say roughly when the music starts, then tune the detector on it.
 
+## Built for the next update (1.0.4)
+
+- [x] **Patch notes tab** (built 2026-12-08): "Patch notes" at the top lists what changed in each version. After an
+  update it starts with "New since <the version you had>", so someone coming from 1.0.1 sees more than someone
+  coming from 1.0.2. New releases need an entry in `ui/src/patchNotes.js`.
+
 ## In 1.0.3 (1.0.2 was built but never published, so its features ship here)
 
 - [x] **Volume slider on each clip** (built 2026-12-07): 0-200%, changes the preview and the exported clip.

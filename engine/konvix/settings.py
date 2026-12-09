@@ -5,7 +5,7 @@ import re
 import threading
 from pathlib import Path
 
-from .paths import DATA
+from .paths import DATA, VERSION
 
 FILE = DATA / "settings.json"
 DEFAULTS = {
@@ -25,6 +25,7 @@ DEFAULTS = {
     "watermark_corner": "br",    # tl, tr, bl, br
     "watermark_size": 20,        # percent of the video width
     "watermark_opacity": 80,     # percent
+    "updated_from": "",          # the version the installer last replaced (for Patch notes); "" = none
 }
 WATERMARK = DATA / "watermark.png"
 
@@ -59,7 +60,8 @@ def save(changes):
 
 def public(s):
     """What the browser may see: never the key itself."""
-    return {**s, "gemini_key": "", "has_key": bool(s["gemini_key"]), "has_watermark": WATERMARK.exists()}
+    return {**s, "gemini_key": "", "has_key": bool(s["gemini_key"]), "has_watermark": WATERMARK.exists(),
+            "version": VERSION}
 
 
 # ---------- settings export / import (to share a look with a friend's install) ----------

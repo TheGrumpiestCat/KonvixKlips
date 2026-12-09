@@ -32,6 +32,7 @@ def main():
         update.tidy()
         if update.install():  # a downloaded update installs now; the installer starts KonvixKlips again after
             return
+        update.note_upgrade()
     import uvicorn
 
     from . import cleanup, db, jobs, tray

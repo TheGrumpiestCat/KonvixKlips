@@ -57,6 +57,7 @@ Type: filesandordirs; Name: "{app}\ui"
 [UninstallDelete]
 Type: filesandordirs; Name: "{%LOCALAPPDATA}\KonvixKlips\temp"
 Type: filesandordirs; Name: "{%LOCALAPPDATA}\KonvixKlips\update"
+Type: files; Name: "{app}\updated_from.txt"
 
 [Icons]
 ; The app ID lets Windows show KonvixKlips' own name on its notifications.
@@ -69,10 +70,12 @@ Filename: "{app}\KonvixKlips.exe"; Description: "Start {#AppName} now"; Flags: n
 Filename: "{app}\KonvixKlips.exe"; Flags: nowait; Check: WizardSilent
 
 [Code]
+var
+  Installed: String; // the version being replaced ('' on a fresh install)
+
 // Never replace a newer installed version with an older one (e.g. an old installer downloaded again).
 function InitializeSetup(): Boolean;
 var
-  Installed: String;
   Have, Mine: Int64;
 begin
   Result := True;
@@ -85,4 +88,11 @@ begin
                        'Nothing was changed.', mbInformation, MB_OK, IDOK);
     Result := False;
   end;
+end;
+
+// Tell the app which version it was updated from, so Patch notes can show what's new since then.
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and (Installed <> '') and (Installed <> '{#AppVersion}') then
+    SaveStringToFile(ExpandConstant('{app}\updated_from.txt'), Installed, False);
 end;
