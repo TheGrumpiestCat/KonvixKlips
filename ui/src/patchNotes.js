@@ -4,6 +4,7 @@ export const NOTES = [
   {
     version: '1.0.5', notes: [
       'Checks for updates every time you open the app, instead of once a day, so new versions reach you sooner.',
+      'The version number now shows at the top right of the page.',
     ],
   },
   {

@@ -71,6 +71,7 @@ export default function App() {
             return <a key={href} href={href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>{label}</a>
           })}
         </nav>
+        {settings?.version && <span className="version muted">v{settings.version}</span>}
       </header>
       {update.version && !update.hidden && <div className="banner update" role="status">
         {update.updating ? <p>Updating to {update.version}… KonvixKlips opens again in a new tab when it's done

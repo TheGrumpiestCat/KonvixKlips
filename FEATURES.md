@@ -15,6 +15,8 @@ build.bat, push, or publish) until the owner says so.**
 - [x] **Update check at every launch** (built 2026-12-08): the app asks GitHub for a new version every time it
   starts (it was at most once a day), so a release downloads at the next start and installs at the one after.
 
+- [x] **Version number at the top right** (built 2026-12-09): e.g. "v1.0.5", in grey next to the tabs.
+
 ## In 1.0.4
 
 - [x] **Patch notes tab** (built 2026-12-08): "Patch notes" at the top lists what changed in each version. After an
