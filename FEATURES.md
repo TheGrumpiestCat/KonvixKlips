@@ -16,6 +16,10 @@ build.bat, push, or publish) until the owner says so.**
   starts (it was at most once a day), so a release downloads at the next start and installs at the one after.
 
 - [x] **Version number at the top right** (built 2026-12-09): e.g. "v1.0.5", in grey next to the tabs.
+- [x] **Closing the tab on quit** (built 2026-12-09): when KonvixKlips quits (tray → Quit, or an update), its
+  browser tab closes. Only the app's own tab, never the whole browser. Moving between pages no longer adds
+  browser history (browsers only let a page close its own tab when it has one history entry), so the Back
+  button doesn't go back between KonvixKlips pages. A tab that can't close shows "KonvixKlips was closed".
 
 ## In 1.0.4
 

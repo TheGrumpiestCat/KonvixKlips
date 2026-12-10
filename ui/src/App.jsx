@@ -14,6 +14,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [update, setUpdate] = useState({})
   const [updateError, setUpdateError] = useState('')
+  const [closed, setClosed] = useState(false)
   // Start-up splash: once per browser tab, at least 1.3 s, and until the settings are in. 'out' = fading away.
   const [splash, setSplash] = useState(sessionStorage.getItem('booted') ? null : 'on')
   const [minDone, setMinDone] = useState(false)
@@ -35,6 +36,26 @@ export default function App() {
     return () => removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => { api('/settings').then(setSettings, setError) }, [])
+  // Browsers only let a page close its own tab while the tab has a single history entry, so moving between pages
+  // replaces the entry instead of adding one (the Back button has nothing to go back to).
+  useEffect(() => {
+    const onClick = e => {
+      const a = e.target.closest?.('a[href^="#"]')
+      if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      location.replace(a.getAttribute('href'))
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+  useEffect(() => {  // when KonvixKlips quits (tray → Quit, or an update), close this tab
+    let misses = 0
+    const t = setInterval(() => fetch('/api/ping', { cache: 'no-store' }).then(r => r.ok, () => false).then(ok => {
+      misses = ok ? 0 : misses + 1
+      if (misses === 2) { clearInterval(t); setClosed(true); window.close() }  // if the browser refuses, the note shows
+    }), 2000)
+    return () => clearInterval(t)
+  }, [])
   useEffect(() => {  // the engine checks GitHub and downloads the update in the background; keep asking
     const ask = () => api('/update').then(r => setUpdate(old => ({ ...r, hidden: old.hidden, updating: old.updating })),
       () => {})
@@ -48,7 +69,7 @@ export default function App() {
   else if (!settings) page = <p className="muted">Loading…</p>
   else if (route === '#/setup' || !settings.first_run_done)
     page = <FirstRun settings={settings} setSettings={setSettings}
-      onDone={s => { setSettings(old => ({ ...s, wm_version: old.wm_version })); location.hash = '' }} />
+      onDone={s => { setSettings(old => ({ ...s, wm_version: old.wm_version })); location.replace('#') }} />
   else if (route.startsWith('#/review/'))
     page = <Review key={route} id={Number(route.split('/')[2])} settings={settings} setSettings={setSettings} />
   else if (route === '#/library') page = <Library />
@@ -89,6 +110,9 @@ export default function App() {
         {!update.updating && <button className="btn small ghost" onClick={() => setUpdate({ ...update, hidden: true })}>
           Not now</button>}
         <ErrorMsg error={updateError} step="Updating" />
+      </div>}
+      {closed && <div className="closed-note" role="status">
+        <p><b>KonvixKlips was closed.</b> You can close this tab. Open KonvixKlips from the Start menu to use it again.</p>
       </div>}
       <main><div className="page" key={route.split('/').slice(0, 2).join('/') || '#'}>{page}</div></main>
     </>

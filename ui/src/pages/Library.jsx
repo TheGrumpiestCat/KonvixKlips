@@ -24,7 +24,7 @@ export default function Library() {
   const post = (path, body) => api(path, { method: 'POST', body }).catch(setError)
   function scan(name) {  // the New session form on the home page picks this up
     sessionStorage.setItem('scanDownload', name)
-    location.hash = '#'
+    location.replace('#')
   }
 
   // buttons, not #links: the address bar's # picks the page

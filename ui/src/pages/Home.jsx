@@ -61,7 +61,7 @@ function NewSession() {
     setBusy(true); setError('')
     try {
       const { id } = await api('/sessions', { method: 'POST', body: { path: info.path, game, labels, sensitivity: sens } })
-      location.hash = '#/review/' + id
+      location.replace('#/review/' + id)
     } catch (e) { setError(e); setBusy(false) }
   }
 
