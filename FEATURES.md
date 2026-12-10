@@ -20,6 +20,10 @@ build.bat, push, or publish) until the owner says so.**
   browser tab closes. Only the app's own tab, never the whole browser. Moving between pages no longer adds
   browser history (browsers only let a page close its own tab when it has one history entry), so the Back
   button doesn't go back between KonvixKlips pages. A tab that can't close shows "KonvixKlips was closed".
+- [x] **Clearer update banner** (built 2026-12-09): while the installed app downloads an update by itself, the
+  banner says "Downloading… in the background" (it showed a "Download" button for the installer, which the owner
+  clicked by mistake). The finished banner explains that Update now closes, updates and reopens the app. The page
+  asks every 5 s instead of 30 s. The manual download link only shows if the background download failed.
 
 ## In 1.0.4
 

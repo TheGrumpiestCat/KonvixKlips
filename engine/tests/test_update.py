@@ -16,7 +16,12 @@ def test_status_only_trusts_this_repo(tmp_path, monkeypatch):
     monkeypatch.setattr(update, "CACHE", tmp_path / "update.json")
     good = f"https://github.com/{update.REPO}/releases/download/v99.0.0/KonvixKlips-Setup.exe"
     update.CACHE.write_text(json.dumps({"tag": "v99.0.0", "url": good}))
-    assert update.status() == {"version": "99.0.0", "url": good, "ready": False}
+    assert update.status() == {"version": "99.0.0", "url": good, "ready": False, "downloading": False}  # dev setup
+    monkeypatch.setattr(update, "FROZEN", True)
+    assert update.status()["downloading"]  # installed app: downloading by itself, no manual link
+    monkeypatch.setattr(update, "_failed", True)
+    assert not update.status()["downloading"]  # the download failed: offer the manual link
+    monkeypatch.setattr(update, "FROZEN", False)
     update.CACHE.write_text(json.dumps({"tag": "v99.0.0", "url": "https://evil.example/x.exe"}))
     assert update.status() == {}
 

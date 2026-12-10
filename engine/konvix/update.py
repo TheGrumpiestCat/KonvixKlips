@@ -19,6 +19,7 @@ log = logging.getLogger("konvix")
 REPO = "TheGrumpiestCat/KonvixKlips"
 CACHE = DATA / "update.json"
 FOLDER = DATA / "update"
+_failed = False  # this start's background download failed: the banner offers the manual download instead
 
 
 def note_upgrade():
@@ -69,6 +70,7 @@ def installer(c=None):
 
 def check():
     """Runs at start-up in the background. Failures (offline, no release yet) are silent."""
+    global _failed
     cache = _load()
     try:  # every start (owner's choice); one small request, well under GitHub's 60 an hour
         cache = {**_fetch(), "checked": time.time()}
@@ -79,6 +81,7 @@ def check():
         try:
             _download(cache)
         except Exception as e:  # tried again at the next start
+            _failed = True
             log.info("Update download failed: %s", type(e).__name__)
 
 
@@ -147,5 +150,8 @@ def start():
 def status():
     c = _load()
     if newer(c.get("tag")) and _trusted(c):
-        return {"version": c["tag"].lstrip("v"), "url": c["url"], "ready": bool(FROZEN and ready())}
+        is_ready = bool(FROZEN and ready())
+        # The installed app downloads it by itself; until that's done the banner says so instead of offering a link
+        downloading = FROZEN and not is_ready and not _failed and "/releases/download/" in c["url"]
+        return {"version": c["tag"].lstrip("v"), "url": c["url"], "ready": is_ready, "downloading": downloading}
     return {}

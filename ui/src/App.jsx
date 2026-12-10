@@ -60,7 +60,7 @@ export default function App() {
     const ask = () => api('/update').then(r => setUpdate(old => ({ ...r, hidden: old.hidden, updating: old.updating })),
       () => {})
     ask()
-    const t = setInterval(ask, 30000)
+    const t = setInterval(ask, 5000)
     return () => clearInterval(t)
   }, [])
 
@@ -97,9 +97,12 @@ export default function App() {
       {update.version && !update.hidden && <div className="banner update" role="status">
         {update.updating ? <p>Updating to {update.version}… KonvixKlips opens again in a new tab when it's done
           (about a minute). You can close this tab.</p>
+          : update.downloading ? <p>Downloading KonvixKlips {update.version} in the background… An Update now
+            button shows up here when it's ready.</p>
           : update.ready ? <>
-            <p>KonvixKlips {update.version} is downloaded. It installs by itself the next time you start KonvixKlips,
-              or now. Your clips, sessions and settings are kept.</p>
+            <p>KonvixKlips {update.version} is ready. Click Update now: KonvixKlips closes, updates in about a minute
+              and opens again. Or it updates by itself the next time you start it. Your clips, sessions and settings
+              are kept.</p>
             <button className="btn small" onClick={() => api('/update/install', { method: 'POST' })
               .then(() => setUpdate({ ...update, updating: true }), setUpdateError)}>Update now</button>
           </> : <>
@@ -107,7 +110,7 @@ export default function App() {
               settings are kept.</p>
             <a className="btn small" href={update.url} target="_blank" rel="noreferrer">Download {update.version}</a>
           </>}
-        {!update.updating && <button className="btn small ghost" onClick={() => setUpdate({ ...update, hidden: true })}>
+        {!update.updating && !update.downloading && <button className="btn small ghost" onClick={() => setUpdate({ ...update, hidden: true })}>
           Not now</button>}
         <ErrorMsg error={updateError} step="Updating" />
       </div>}

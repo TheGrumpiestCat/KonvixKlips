@@ -6,6 +6,7 @@ export const NOTES = [
       'Checks for updates every time you open the app, instead of once a day, so new versions reach you sooner.',
       'The version number now shows at the top right of the page.',
       'Quitting KonvixKlips (or updating it) closes its browser tab too.',
+      'While an update downloads, the banner says so, instead of showing a button that downloads the installer by hand.',
     ],
   },
   {
