@@ -37,6 +37,7 @@ code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
 .lib-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 8px 0 0; }
 .btn.danger { color: #ff6b6b; }
 .notes { margin: 8px 0 0; padding-left: 22px; line-height: 1.6; }
+.notes-kind { margin: 14px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--orange); }
 .notes-head, .lib-head { margin: 24px 4px 12px; }
 .rec-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .rec-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--line); }

@@ -130,7 +130,8 @@ You need everything from "Run it from the source code", plus **Inno Setup 6** (f
 [jrsoftware.org](https://jrsoftware.org/isdl.php)).
 
 1. Open `engine\konvix\paths.py` and raise `VERSION` (for example `1.0.0` to `1.0.1`). Make sure
-   `ui\src\patchNotes.js` has an entry for that version (it's what the Patch notes tab shows). Commit it.
+   `ui\src\patchNotes.js` has an entry for that version, with new things under `features` and fixed things
+   under `fixes` (it's what the Patch notes tab shows). Commit it.
 2. Double-click **`build.bat`**. After a few minutes it prints
    `Done: installer\Output\KonvixKlips-Setup-<version>.exe`.
 3. Install that file on your own PC once and check it starts.

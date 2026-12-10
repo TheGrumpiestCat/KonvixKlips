@@ -8,7 +8,10 @@ export default function PatchNotes({ settings }) {
   const older = shown.filter(n => !fresh.includes(n))
   const list = items => items.map((n, i) => <section key={n.version} className="panel rise" style={{ '--i': i }}>
     <h2>Version {n.version}{n.version === settings.version && ' (you have this one)'}</h2>
-    <ul className="notes">{n.notes.map(t => <li key={t}>{t}</li>)}</ul>
+    {[['Features', n.features], ['Bug fixes', n.fixes]].map(([head, items]) => items?.length > 0 && <div key={head}>
+      <h3 className="notes-kind">{head}</h3>
+      <ul className="notes">{items.map(t => <li key={t}>{t}</li>)}</ul>
+    </div>)}
   </section>)
 
   return (

@@ -24,6 +24,7 @@ build.bat, push, or publish) until the owner says so.**
   banner says "Downloading… in the background" (it showed a "Download" button for the installer, which the owner
   clicked by mistake). The finished banner explains that Update now closes, updates and reopens the app. The page
   asks every 5 s instead of 30 s. The manual download link only shows if the background download failed.
+- [x] **Patch notes split into Features and Bug fixes** (built 2026-12-09), for every version.
 
 ## In 1.0.4
 
