@@ -119,7 +119,8 @@ def export_clip(job, s, c, info, st, watermark, folder):
                        c["volume"] if c["volume"] is not None else 1.0, settings.layout(st)),
             end - start, cwd=TEMP)
         if error is not None:
-            raise UserError(f"Exporting '{out.name}' failed. (ffmpeg: {error})")
+            raise UserError(f"Exporting '{out.name}' failed. Try again. If it keeps happening, click \"Copy error "
+                            "report\" and paste it to whoever is helping you.", f"ffmpeg: {error}")
         part.replace(out)
     finally:
         part.unlink(missing_ok=True)  # never leave half-written files behind, even when cancelled

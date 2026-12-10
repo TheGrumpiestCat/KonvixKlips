@@ -52,7 +52,7 @@ async def only_this_app(request: Request, call_next):
 
 @app.exception_handler(UserError)
 async def user_error(request, e):
-    return JSONResponse({"detail": str(e), "report": jobs.report(request.url.path, str(e))}, status_code=400)
+    return JSONResponse({"detail": str(e), "report": jobs.report(request.url.path, e.report_text())}, status_code=400)
 
 
 @app.exception_handler(Exception)

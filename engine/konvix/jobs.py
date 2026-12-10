@@ -30,7 +30,15 @@ def technical(e):
 
 
 class UserError(Exception):
-    """A problem we can explain in plain English. The message is shown to the user as-is."""
+    """A problem we can explain in plain English. The message is shown to the user as-is; detail (e.g. ffmpeg's
+    output) only goes into the error report."""
+
+    def __init__(self, message, detail=""):
+        super().__init__(message)
+        self.detail = detail
+
+    def report_text(self):
+        return f"{self}\n{self.detail}" if self.detail else str(self)
 
 
 class Cancelled(Exception):
@@ -101,7 +109,7 @@ def _worker():
             continue
         except UserError as e:
             db.x("UPDATE sessions SET status='failed', error=?, error_report=? WHERE id=?", str(e),
-                 report(job.name or kind, str(e)), sid)
+                 report(job.name or kind, e.report_text()), sid)
             result = f"{what} failed. Click to see why."
         except Exception as e:
             log.exception("%s %s failed during %s", kind, sid, job.name)

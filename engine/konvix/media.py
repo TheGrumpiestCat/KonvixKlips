@@ -60,8 +60,8 @@ def extract_audio(job, path, track_indexes, duration):
                  str(raw_path(job.sid, i).with_suffix(".part"))]
     error = run_with_progress(job, args, duration)
     if error is not None:
-        raise UserError(f"Couldn't read the audio from '{Path(path).name}'. The file may be damaged. "
-                        f"(ffmpeg: {error})")
+        raise UserError(f"Couldn't read the audio from '{Path(path).name}'. The file may be damaged.",
+                        f"ffmpeg: {error}")
     for i in todo:
         raw_path(job.sid, i).with_suffix(".part").replace(raw_path(job.sid, i))
 
@@ -113,5 +113,6 @@ def make_preview(path, track_indexes, start, end, out):
     r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
     if r.returncode != 0:
         part.unlink(missing_ok=True)
-        raise UserError(f"Couldn't make a preview from '{Path(path).name}'. ({r.stderr.strip()[-200:]})")
+        raise UserError(f"Couldn't make a preview from '{Path(path).name}'. The file may be damaged.",
+                        f"ffmpeg: {r.stderr.strip()[-500:]}")
     part.replace(out)

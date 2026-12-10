@@ -96,3 +96,13 @@ def test_split_screen_shows_the_whole_game_and_a_close_up():
     assert "[b1]scale=1080:608:force_original_aspect_ratio=decrease[whole]" in graph  # nothing cut
     assert "[b2]scale=2160:1012:force_original_aspect_ratio=increase,crop=1080:1012[close]" in graph
     assert "[top][close]overlay=0:908[base]" in graph and "subtitles=s.ass" in graph
+
+
+def test_ffmpeg_detail_only_in_the_error_report(monkeypatch):
+    from konvix import jobs, settings
+    monkeypatch.setattr(settings, "load", lambda: {"gemini_key": ""})
+    e = jobs.UserError("Exporting 'clip.mp4' failed.", r"ffmpeg: C:\Users\someone\Videos\clip.part: Invalid argument")
+    assert str(e) == "Exporting 'clip.mp4' failed."  # what the page shows
+    rep = jobs.report("Exporting", e.report_text())
+    assert "Invalid argument" in rep and "clip.part" in rep and "someone" not in rep  # detail kept, folders cut
+    assert jobs.UserError("Plain.").report_text() == "Plain."

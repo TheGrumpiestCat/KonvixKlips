@@ -12,6 +12,7 @@ export const NOTES = [
     ],
     fixes: [
       'While an update downloads, the banner says so, instead of showing a button that downloads the installer by hand.',
+      'Export, preview and audio errors show a plain message instead of technical text and folder paths (the details are still in "Copy error report").',
     ],
   },
   {
