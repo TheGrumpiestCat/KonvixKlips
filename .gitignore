@@ -29,3 +29,6 @@ engine/build/
 engine/dist/
 installer/Output/
 tools/yt-dlp.exe
+
+# graphify knowledge graph (local only)
+graphify-out/
